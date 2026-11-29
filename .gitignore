@@ -10,3 +10,7 @@ Thumbs.db
 *.exe
 *.exe.protaudit/
 _pixclean_update_finish.cmd
+
+# Optional local secrets
+.env
+.env.*
