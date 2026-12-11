@@ -1,6 +1,6 @@
 [package]
 name = "pixclean"
-version = "2.1.0"
+version = "2.1.1"
 description = "PixClean, nettoyeur et éditeur de métadonnées d'images (100 % local)"
 authors = ["Mr-Aurevo-X"]
 license = "PolyForm-Noncommercial-1.0.0"
