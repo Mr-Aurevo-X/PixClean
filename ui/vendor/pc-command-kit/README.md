@@ -49,6 +49,30 @@ Then hub `.\scripts\Sync-All-UiKit.ps1` to fan-out vendors.
 
 `applyTheme` merges preset defaults with overrides, sets `html[data-preset]` / `body.theme-*`, and writes CSS variables `--bg`, `--panel`, …
 
+## Barre de titre
+
+The kit only draws the custom title bar. Removing the Windows caption is the app's job, and syncing the kit never touches app code. Taking over the UI = sync **plus** these three pieces, otherwise the OS title bar stays.
+
+**pywebview (hubs, standalones Python)**
+
+| Piece | Where | How |
+|------|------|-----|
+| frameless | app host (`host.py`) | open the window with `create_tool_window(...)` from `HostHelpers/window_chrome.py` (vendored copy), never a bare `webview.create_window` |
+| api | app `js_api` class | `class Api(WindowChromeMixin)` — provides `window_minimize`, `window_toggle_maximize`, `window_close`, `window_start_drag`, resize |
+| bar | app HTML | load `vendor/pc-command-kit/components/tool-chrome.css` and `tool-chrome.js` (or write the bar in the page: `.win-controls` + `pywebview-drag-region`, hub-chrome style) |
+
+`tool-chrome.js` skips itself in embed mode (`?embed=1` / `pcd-embed`): inside a hub, no bar is expected.
+
+**Tauri (React)** — `tool-chrome.js` is pywebview-only. Use `variants/void-glow-airy/`:
+
+| Piece | Where |
+|------|------|
+| frameless | `src-tauri/tauri.conf.json`: `"decorations": false, "transparent": true, "shadow": true` |
+| api | `src-tauri/capabilities/default.json`: `core:window:allow-minimize`, `allow-toggle-maximize`, `allow-close`, `allow-start-dragging`, `allow-internal-toggle-maximize`, `allow-is-maximized` |
+| bar | render `TitleBar` + `VoidFrame` from `variants/void-glow-airy/title-bar.tsx` |
+
+**Check:** `..\..\scripts\Assert-UiKitCoverage.ps1` scans hubs, every `03_Standalones` app, Lab and Salon, and reports `chrome: missing frameless, api, bar` per app; `-StrictChrome` fails on any gap. Tauri apps without a vendored kit show as `OWN` (own copy of a variant), not `MISSING`.
+
 ## Dev vs release
 
 - **Dev:** apps may resolve sibling `..\..\UI proprietaire\` (or env `PC_COMMAND_KIT`).
