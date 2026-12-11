@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PixClean",
+  "version": "2.1.0",
+  "identifier": "be.mraurevo.pixclean",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "PixClean — Mr-Aurevo-X",
+        "width": 1120,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 640,
+        "center": true,
+        "decorations": false,
+        "shadow": true,
+        "resizable": true,
+        "dragDropEnabled": true,
+        "backgroundColor": "#030304"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.github.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "publisher": "Mr-Aurevo-X",
+    "copyright": "Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.",
+    "license": "PolyForm-Noncommercial-1.0.0",
+    "licenseFile": "../LICENSE",
+    "homepage": "https://github.com/Mr-Aurevo-X/PixClean",
+    "shortDescription": "PixClean — nettoyeur EXIF · GPS · XMP",
+    "resources": {
+      "../LICENSE": "legal/LICENSE",
+      "../LICENSE.fr.md": "legal/LICENSE.fr.md",
+      "../NOTICE": "legal/NOTICE",
+      "../TRADEMARK.md": "legal/TRADEMARK.md",
+      "../PRIVACY.md": "legal/PRIVACY.md",
+      "../TERMS.md": "legal/TERMS.md",
+      "../CGU.md": "legal/CGU.md"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["French", "English"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

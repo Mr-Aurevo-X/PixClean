@@ -200,9 +200,8 @@
       </section>
 
       <p class="disclaimer" id="disclaimer" data-i18n="disclaimer">
-        Une copie nettoyée <code>*_clean</code> est enregistrée à côté de l'original
-        (les fichiers glissés vont dans Téléchargements). L'original n'est jamais modifié.
-        Le ré-encodage JPEG/WebP peut légèrement recompresser l'image.
+        Une copie nettoyée <code>*_clean</code> est enregistrée à côté de l'original,
+        qui n'est jamais modifié. L'image n'est pas ré-encodée : aucune perte de qualité.
       </p>
 
       <p class="status" id="status"></p>
@@ -212,7 +211,7 @@
   <dialog class="about-dialog" id="aboutDialog">
     <form method="dialog" class="about-card">
       <h3 data-i18n="aboutTitle">À propos — PixClean</h3>
-      <p data-i18n="aboutBody">Nettoyeur et éditeur de métadonnées d'images Mr-Aurevo-X. 100% gratuit, 100% local (Pillow). Affiche, édite (auteur, copyright, GPS…) ou supprime EXIF, GPS, XMP et commentaires. Mise à jour non garantie.</p>
+      <p data-i18n="aboutBody">Nettoyeur et éditeur de métadonnées d'images Mr-Aurevo-X. 100% gratuit, 100% local. Affiche, édite (auteur, copyright, GPS…) ou supprime EXIF, GPS, XMP et commentaires. Mise à jour non garantie.</p>
             <ul>
         <li data-i18n="legalFree">100% gratuit</li>
         <li data-i18n="legalLocal">100% sans télémétrie — seule connexion : vérif. versions</li>
@@ -255,6 +254,7 @@
     </form>
   </dialog>
 
+    <script src="tauri-bridge.js"></script>
     <script src="hub-chrome.js"></script>
   <script src="suite-boot.js"></script>
   <script src="support-links.js"></script>

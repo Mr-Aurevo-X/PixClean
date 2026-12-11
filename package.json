@@ -1,0 +1,19 @@
+{
+  "name": "pixclean",
+  "version": "2.1.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Mr-Aurevo-X",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mr-Aurevo-X/PixClean.git"
+  },
+  "scripts": {
+    "desktop": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

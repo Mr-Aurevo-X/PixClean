@@ -1,0 +1,639 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
+
+//! Metadata analysis, preview, stripping and editing (port of host.py).
+
+use std::io::Cursor;
+use std::path::{Path, PathBuf};
+
+use base64::Engine as _;
+use exif::{Context, Field, In, Rational, Tag, Value};
+use serde_json::{json, Map, Value as Json};
+
+use crate::containers::{self, Fmt, RawMeta};
+
+pub const SUPPORTED_EXT: &[&str] = &["jpg", "jpeg", "png", "webp"];
+
+// ------------------------------------------------------------ labels ---
+
+const GROUP_EXIF: &str = "EXIF";
+const GROUP_GPS: &str = "GPS";
+const GROUP_XMP: &str = "XMP";
+const GROUP_TEXT: &str = "Texte / commentaires";
+const GROUP_ICC: &str = "ICC";
+
+fn group_desc(group: &str) -> &'static str {
+    match group {
+        GROUP_EXIF => "Informations techniques inscrites par l'appareil ou le logiciel.",
+        GROUP_GPS => "Localisation géographique de la prise de vue.",
+        GROUP_XMP => "Métadonnées étendues (Adobe / IPTC) : titre, mots-clés, droits…",
+        GROUP_TEXT => "Champs texte libres intégrés dans le fichier.",
+        _ => "Profil colorimétrique intégré à l'image.",
+    }
+}
+
+fn group_fallback(group: &str) -> &'static str {
+    match group {
+        GROUP_EXIF => "Donnée technique EXIF de l'appareil / du logiciel.",
+        GROUP_GPS => "Donnée de localisation GPS.",
+        GROUP_XMP => "Métadonnée étendue XMP.",
+        GROUP_TEXT => "Champ texte intégré dans le fichier.",
+        GROUP_ICC => "Information de profil colorimétrique.",
+        _ => "Métadonnée intégrée au fichier.",
+    }
+}
+
+/// FR label + one-line explanation (same table as host.py, plus the
+/// kamadak-exif spellings of a few tags).
+fn tag_info(key: &str) -> Option<(&'static str, &'static str)> {
+    Some(match key {
+        "Artist" => ("Auteur / Artiste", "Personne créditée comme auteur de l'image."),
+        "Copyright" => ("Copyright", "Mention de droits d'auteur sur l'image."),
+        "ImageDescription" => ("Description", "Légende ou description de l'image."),
+        "Software" => ("Logiciel", "Appareil ou logiciel ayant produit / édité l'image."),
+        "DateTime" => ("Date de modification", "Date/heure de dernière modification du fichier."),
+        "DateTimeOriginal" => ("Date de prise de vue", "Date/heure à laquelle la photo a été prise."),
+        "DateTimeDigitized" => ("Date de numérisation", "Date/heure de numérisation de l'image."),
+        "Make" => ("Marque de l'appareil", "Fabricant de l'appareil photo."),
+        "Model" => ("Modèle de l'appareil", "Modèle de l'appareil photo."),
+        "LensModel" => ("Objectif", "Modèle de l'objectif utilisé."),
+        "HostComputer" => ("Ordinateur", "Machine ayant traité l'image."),
+        "Orientation" => ("Orientation", "Sens dans lequel l'image doit être affichée."),
+        "ExposureTime" => ("Temps d'exposition", "Durée d'ouverture de l'obturateur."),
+        "FNumber" => ("Ouverture (f/)", "Ouverture du diaphragme."),
+        "ISOSpeedRatings" | "PhotographicSensitivity" => ("Sensibilité ISO", "Sensibilité du capteur."),
+        "FocalLength" => ("Distance focale", "Focale de l'objectif (en mm)."),
+        "FocalLengthIn35mmFilm" => ("Focale équiv. 35 mm", "Focale ramenée au format 35 mm."),
+        "Flash" => ("Flash", "État du flash lors de la prise de vue."),
+        "ExposureProgram" => ("Programme d'exposition", "Mode d'exposition de l'appareil."),
+        "MeteringMode" => ("Mesure de lumière", "Méthode de mesure de la lumière."),
+        "WhiteBalance" => ("Balance des blancs", "Réglage de la balance des blancs."),
+        "ExposureBiasValue" => ("Correction d'expo.", "Correction d'exposition appliquée."),
+        "XResolution" => ("Résolution X", "Densité de points horizontale."),
+        "YResolution" => ("Résolution Y", "Densité de points verticale."),
+        "ResolutionUnit" => ("Unité de résolution", "Unité des résolutions (pouce/cm)."),
+        "ColorSpace" => ("Espace colorimétrique", "Espace de couleurs de l'image."),
+        "ExifImageWidth" | "PixelXDimension" => ("Largeur (EXIF)", "Largeur en pixels notée dans l'EXIF."),
+        "ExifImageHeight" | "PixelYDimension" => ("Hauteur (EXIF)", "Hauteur en pixels notée dans l'EXIF."),
+        "YCbCrPositioning" => ("Positionnement YCbCr", "Détail technique d'encodage des couleurs."),
+        "Latitude" => ("Latitude", "Coordonnée nord/sud de la prise de vue."),
+        "Longitude" => ("Longitude", "Coordonnée est/ouest de la prise de vue."),
+        "Altitude" => ("Altitude", "Altitude de la prise de vue."),
+        "GPSVersionID" => ("Version GPS", "Version du format des données GPS."),
+        "GPSLatitudeRef" => ("Réf. latitude", "Hémisphère nord (N) ou sud (S)."),
+        "GPSLongitudeRef" => ("Réf. longitude", "Est (E) ou ouest (W)."),
+        "GPSAltitudeRef" => ("Réf. altitude", "Référence d'altitude (niveau de la mer)."),
+        "GPSTimeStamp" => ("Heure GPS (UTC)", "Heure UTC fournie par le GPS."),
+        "GPSDateStamp" => ("Date GPS (UTC)", "Date UTC fournie par le GPS."),
+        "GPSProcessingMethod" => ("Méthode GPS", "Méthode de localisation utilisée."),
+        "XMP" => ("XMP", "Métadonnées étendues (droits, mots-clés, titre…)."),
+        "icc_profile" => ("Profil ICC", "Profil de couleurs intégré à l'image."),
+        "Comment" => ("Commentaire", "Commentaire texte intégré au fichier."),
+        "IPTC / Photoshop" => ("IPTC / Photoshop", "Bloc IPTC (légende, auteur, mots-clés, lieu…)."),
+        _ => return None,
+    })
+}
+
+fn entry(key: &str, value: String, group: &str) -> Json {
+    let (label, hint) = match tag_info(key) {
+        Some((l, h)) => (l.to_string(), h.to_string()),
+        None => (key.to_string(), group_fallback(group).to_string()),
+    };
+    json!({ "key": key, "value": value, "label": label, "hint": hint })
+}
+
+// ------------------------------------------------------------- helpers ---
+
+pub fn human_size(n: u64) -> String {
+    let mut size = n as f64;
+    for unit in ["o", "Ko", "Mo", "Go"] {
+        if size < 1024.0 || unit == "Go" {
+            return if unit == "o" { format!("{} {unit}", size as u64) } else { format!("{size:.1} {unit}") };
+        }
+        size /= 1024.0;
+    }
+    format!("{n} o")
+}
+
+/// Collapse whitespace, drop NULs, cap the length (as `_fmt_value`).
+fn tidy(s: &str, limit: usize) -> String {
+    let out = s.replace('\0', "").split_whitespace().collect::<Vec<_>>().join(" ");
+    if out.chars().count() > limit {
+        let mut t: String = out.chars().take(limit - 1).collect();
+        t.push('…');
+        t
+    } else {
+        out
+    }
+}
+
+fn is_pointer(tag: Tag) -> bool {
+    matches!(
+        tag,
+        Tag::ExifIFDPointer
+            | Tag::GPSInfoIFDPointer
+            | Tag::InteropIFDPointer
+            | Tag::JPEGInterchangeFormat
+            | Tag::JPEGInterchangeFormatLength
+    )
+}
+
+fn tag_name(tag: Tag) -> String {
+    let s = tag.to_string();
+    if s.starts_with("Tag(") {
+        format!("0x{:04X}", tag.number())
+    } else {
+        s
+    }
+}
+
+fn field_text(f: &Field, exif: &exif::Exif) -> String {
+    match &f.value {
+        Value::Ascii(parts) => parts
+            .iter()
+            .map(|p| String::from_utf8_lossy(p).trim_matches('\0').trim().to_string())
+            .filter(|p| !p.is_empty())
+            .collect::<Vec<_>>()
+            .join(", "),
+        Value::Undefined(bytes, _) if f.tag == Tag::UserComment || f.tag == Tag::GPSProcessingMethod => {
+            let b = if bytes.len() >= 8 { &bytes[8..] } else { &bytes[..] };
+            String::from_utf8_lossy(b).trim_matches('\0').trim().to_string()
+        }
+        // Raw number, as the Python app showed it (1 = normal, 6 = 90° CW…).
+        _ if f.tag == Tag::Orientation => f.value.get_uint(0).map(|o| o.to_string()).unwrap_or_default(),
+        _ => f.display_value().with_unit(exif).to_string(),
+    }
+}
+
+fn ascii_field(exif: Option<&exif::Exif>, tag: Tag, ifd: In) -> String {
+    let Some(exif) = exif else { return String::new() };
+    match exif.get_field(tag, ifd).map(|f| &f.value) {
+        Some(Value::Ascii(parts)) => parts
+            .first()
+            .map(|p| String::from_utf8_lossy(p).trim_matches('\0').trim().to_string())
+            .unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+fn rational(v: &Rational) -> f64 {
+    if v.denom == 0 { 0.0 } else { v.num as f64 / v.denom as f64 }
+}
+
+fn dms_to_deg(exif: &exif::Exif, val: Tag, refr: Tag) -> Option<f64> {
+    let f = exif.get_field(val, In::PRIMARY)?;
+    let Value::Rational(r) = &f.value else { return None };
+    if r.len() < 3 {
+        return None;
+    }
+    let mut deg = rational(&r[0]) + rational(&r[1]) / 60.0 + rational(&r[2]) / 3600.0;
+    let reference = ascii_field(Some(exif), refr, In::PRIMARY).to_uppercase();
+    if reference == "S" || reference == "W" {
+        deg = -deg;
+    }
+    Some((deg * 1e6).round() / 1e6)
+}
+
+fn parse_exif(raw: &RawMeta) -> Option<exif::Exif> {
+    let data = raw.exif.as_ref()?;
+    let mut r = exif::Reader::new();
+    r.continue_on_error(true);
+    match r.read_raw(data.clone()) {
+        Ok(e) => Some(e),
+        Err(exif::Error::PartialResult(p)) => Some(p.into_inner().0),
+        Err(_) => None,
+    }
+}
+
+/// Image orientation (1–8), 1 when absent.
+fn orientation(exif: Option<&exif::Exif>) -> u32 {
+    exif.and_then(|e| e.get_field(Tag::Orientation, In::PRIMARY))
+        .and_then(|f| f.value.get_uint(0))
+        .filter(|o| (1..=8).contains(o))
+        .unwrap_or(1)
+}
+
+/// Identifying EXIF fields: everything except structure pointers, the
+/// thumbnail IFD and Orientation (kept on purpose after cleaning).
+fn exif_fields(exif: &exif::Exif) -> impl Iterator<Item = &Field> {
+    exif.fields().filter(|f| f.ifd_num == In::PRIMARY && !is_pointer(f.tag) && f.tag != Tag::Orientation)
+}
+
+// ------------------------------------------------------------ loading ---
+
+pub struct Loaded {
+    pub fmt: Fmt,
+    pub data: Vec<u8>,
+    pub raw: RawMeta,
+    pub exif: Option<exif::Exif>,
+}
+
+pub fn load(path: &Path) -> Result<Loaded, String> {
+    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+    let fmt = containers::detect(&data).ok_or_else(|| "unsupported".to_string())?;
+    let raw = containers::read_meta(fmt, &data)?;
+    let exif = parse_exif(&raw);
+    Ok(Loaded { fmt, data, raw, exif })
+}
+
+/// Same keys as host.py `_meta_report`.
+pub fn report(l: &Loaded) -> Map<String, Json> {
+    let mut exif_count = 0usize;
+    let mut has_gps = false;
+    if let Some(e) = &l.exif {
+        for f in exif_fields(e) {
+            exif_count += 1;
+            if f.tag.context() == Context::Gps {
+                has_gps = true;
+            }
+        }
+    }
+    let has_xmp = l.raw.xmp.is_some();
+    let text_count = l.raw.texts.len() + l.raw.other.len();
+    let has_text = text_count > 0;
+    let has_exif = exif_count > 0;
+    let mut m = Map::new();
+    m.insert("hasExif".into(), json!(has_exif));
+    m.insert("hasGps".into(), json!(has_gps));
+    m.insert("hasXmp".into(), json!(has_xmp));
+    m.insert("hasIcc".into(), json!(l.raw.icc));
+    m.insert("hasText".into(), json!(has_text));
+    m.insert("exifCount".into(), json!(exif_count));
+    m.insert("metaCount".into(), json!(exif_count + usize::from(has_xmp) + text_count));
+    m.insert("hasAny".into(), json!(has_exif || has_xmp || has_text));
+    m
+}
+
+fn thumbnail(l: &Loaded, box_px: u32) -> Result<(u32, u32, String), String> {
+    let f = match l.fmt {
+        Fmt::Jpeg => image::ImageFormat::Jpeg,
+        Fmt::Png => image::ImageFormat::Png,
+        Fmt::Webp => image::ImageFormat::WebP,
+    };
+    let mut img = image::load_from_memory_with_format(&l.data, f).map_err(|e| e.to_string())?;
+    let (w, h) = (img.width(), img.height());
+    if let Some(o) = image::metadata::Orientation::from_exif(orientation(l.exif.as_ref()) as u8) {
+        img.apply_orientation(o);
+    }
+    let thumb = img.thumbnail(box_px, box_px).to_rgba8();
+    let mut png = Vec::new();
+    thumb
+        .write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
+        .map_err(|e| e.to_string())?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(png);
+    Ok((w, h, format!("data:image/png;base64,{b64}")))
+}
+
+fn file_name(p: &Path) -> String {
+    p.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+pub fn analyze(path: &Path) -> Result<Json, String> {
+    let l = load(path)?;
+    let size = l.data.len() as u64;
+    let (w, h, thumb) = thumbnail(&l, 240)?;
+    let mut item = Map::new();
+    item.insert("ok".into(), json!(true));
+    item.insert("name".into(), json!(file_name(path)));
+    item.insert("path".into(), json!(path.to_string_lossy()));
+    item.insert("format".into(), json!(l.fmt.name()));
+    item.insert("width".into(), json!(w));
+    item.insert("height".into(), json!(h));
+    item.insert("sizeBytes".into(), json!(size));
+    item.insert("sizeText".into(), json!(human_size(size)));
+    item.insert("thumb".into(), json!(thumb));
+    item.extend(report(&l));
+    Ok(Json::Object(item))
+}
+
+// ------------------------------------------------------------ preview ---
+
+pub fn read_metadata(path: &Path) -> Result<Json, String> {
+    let l = load(path)?;
+    let exif = l.exif.as_ref();
+    let mut groups = Vec::new();
+
+    let mut exif_entries = Vec::new();
+    let mut gps_entries = Vec::new();
+    let (mut gps_lat, mut gps_lon) = (String::new(), String::new());
+    if let Some(e) = exif {
+        for f in e.fields().filter(|f| f.ifd_num == In::PRIMARY && !is_pointer(f.tag)) {
+            if f.tag.context() == Context::Gps {
+                continue;
+            }
+            let v = tidy(&field_text(f, e), 160);
+            if !v.is_empty() && exif_entries.len() < 60 {
+                exif_entries.push(entry(&tag_name(f.tag), v, GROUP_EXIF));
+            }
+        }
+        if let Some(lat) = dms_to_deg(e, Tag::GPSLatitude, Tag::GPSLatitudeRef) {
+            gps_lat = format!("{lat:.6}");
+            gps_entries.push(entry("Latitude", gps_lat.clone(), GROUP_GPS));
+        }
+        if let Some(lon) = dms_to_deg(e, Tag::GPSLongitude, Tag::GPSLongitudeRef) {
+            gps_lon = format!("{lon:.6}");
+            gps_entries.push(entry("Longitude", gps_lon.clone(), GROUP_GPS));
+        }
+        if let Some(Value::Rational(r)) = e.get_field(Tag::GPSAltitude, In::PRIMARY).map(|f| &f.value) {
+            if let Some(a) = r.first() {
+                gps_entries.push(entry("Altitude", format!("{:.1} m", rational(a)), GROUP_GPS));
+            }
+        }
+        for f in e.fields().filter(|f| f.ifd_num == In::PRIMARY && f.tag.context() == Context::Gps) {
+            if matches!(f.tag, Tag::GPSLatitude | Tag::GPSLongitude | Tag::GPSAltitude) {
+                continue;
+            }
+            let v = tidy(&field_text(f, e), 160);
+            if !v.is_empty() {
+                gps_entries.push(entry(&tag_name(f.tag), v, GROUP_GPS));
+            }
+        }
+    }
+    let push_group = |groups: &mut Vec<Json>, title: &str, entries: Vec<Json>| {
+        if !entries.is_empty() {
+            groups.push(json!({ "title": title, "desc": group_desc(title), "entries": entries }));
+        }
+    };
+    push_group(&mut groups, GROUP_EXIF, exif_entries);
+    push_group(&mut groups, GROUP_GPS, gps_entries);
+    if let Some(x) = &l.raw.xmp {
+        let v = if x.trim().is_empty() { "présent".to_string() } else { tidy(x, 400) };
+        push_group(&mut groups, GROUP_XMP, vec![entry("XMP", v, GROUP_XMP)]);
+    }
+    let mut text_entries = Vec::new();
+    for (k, v) in &l.raw.texts {
+        let v = tidy(v, 160);
+        if !v.is_empty() {
+            text_entries.push(entry(k, v, GROUP_TEXT));
+        }
+    }
+    for o in &l.raw.other {
+        text_entries.push(entry(o, "présent".into(), GROUP_TEXT));
+    }
+    push_group(&mut groups, GROUP_TEXT, text_entries);
+    if l.raw.icc {
+        push_group(&mut groups, GROUP_ICC, vec![entry("icc_profile", "présent".into(), GROUP_ICC)]);
+    }
+
+    // Editable fields: EXIF first, PNG text as fallback.
+    let text_of = |keys: &[&str]| -> String {
+        for k in keys {
+            if let Some((_, v)) = l.raw.texts.iter().find(|(tk, v)| tk.eq_ignore_ascii_case(k) && !v.trim().is_empty()) {
+                return v.replace('\0', "").trim().to_string();
+            }
+        }
+        String::new()
+    };
+    let or = |a: String, b: String| if a.is_empty() { b } else { a };
+    let mut date_time = ascii_field(exif, Tag::DateTime, In::PRIMARY);
+    for t in [Tag::DateTimeOriginal, Tag::DateTimeDigitized] {
+        if date_time.is_empty() {
+            date_time = ascii_field(exif, t, In::PRIMARY);
+        }
+    }
+    let date_time = or(date_time, text_of(&["Creation Time", "date:create", "DateTime"]));
+    let fields = json!({
+        "artist": or(ascii_field(exif, Tag::Artist, In::PRIMARY), text_of(&["Artist", "Author"])),
+        "copyright": or(ascii_field(exif, Tag::Copyright, In::PRIMARY), text_of(&["Copyright"])),
+        "description": or(ascii_field(exif, Tag::ImageDescription, In::PRIMARY), text_of(&["Description", "Comment"])),
+        "software": or(ascii_field(exif, Tag::Software, In::PRIMARY), text_of(&["Software"])),
+        "dateTime": date_time,
+        "gpsLat": gps_lat,
+        "gpsLon": gps_lon,
+    });
+    let has_gps = !gps_lat.is_empty() || !gps_lon.is_empty();
+    Ok(json!({
+        "ok": true,
+        "path": path.to_string_lossy(),
+        "name": file_name(path),
+        "format": l.fmt.name(),
+        "hasAny": !groups.is_empty(),
+        "groups": groups,
+        "fields": fields,
+        "hasGps": has_gps,
+    }))
+}
+
+// -------------------------------------------------------------- output ---
+
+/// `photo.jpg` -> `photo{suffix}.jpg`, then `photo{suffix}_2.jpg`… (never overwrites).
+pub fn unique_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let ext = path.extension().map(|s| format!(".{}", s.to_string_lossy())).unwrap_or_default();
+    let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+    let base = dir.join(format!("{stem}{suffix}{ext}"));
+    if !base.exists() {
+        return base;
+    }
+    (2..)
+        .map(|i| dir.join(format!("{stem}{suffix}_{i}{ext}")))
+        .find(|p| !p.exists())
+        .expect("unbounded")
+}
+
+/// Write without ever replacing an existing file (race-safe `create_new`).
+fn write_new(path: &Path, data: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(|e| e.to_string())?;
+    f.write_all(data).map_err(|e| e.to_string())
+}
+
+fn write_tiff(fields: &[Field], little_endian: bool) -> Result<Option<Vec<u8>>, String> {
+    if fields.is_empty() {
+        return Ok(None);
+    }
+    let mut w = exif::experimental::Writer::new();
+    for f in fields {
+        w.push_field(f);
+    }
+    let mut buf = Cursor::new(Vec::new());
+    w.write(&mut buf, little_endian).map_err(|e| e.to_string())?;
+    Ok(Some(buf.into_inner()))
+}
+
+fn orientation_only_tiff(o: u32) -> Result<Option<Vec<u8>>, String> {
+    if o == 1 {
+        return Ok(None);
+    }
+    let f = Field { tag: Tag::Orientation, ifd_num: In::PRIMARY, value: Value::Short(vec![o as u16]) };
+    write_tiff(&[f], false)
+}
+
+pub fn strip(path: &Path) -> Result<Json, String> {
+    let l = load(path)?;
+    let before = report(&l);
+    let keep_exif = orientation_only_tiff(orientation(l.exif.as_ref()))?;
+    let cleaned = containers::strip(l.fmt, &l.data, keep_exif.as_deref())?;
+    let out = unique_suffix(path, "_clean");
+    write_new(&out, &cleaned)?;
+    let after_l = load(&out)?;
+    let after = report(&after_l);
+    let size = cleaned.len() as u64;
+    let b = |k: &str| before.get(k).and_then(Json::as_bool).unwrap_or(false);
+    Ok(json!({
+        "ok": true,
+        "source": path.to_string_lossy(),
+        "outPath": out.to_string_lossy(),
+        "outName": file_name(&out),
+        "outDir": out.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+        "removedExif": b("hasExif"),
+        "removedGps": b("hasGps"),
+        "removedXmp": b("hasXmp"),
+        "beforeMeta": before.get("metaCount").cloned().unwrap_or(json!(0)),
+        "afterMeta": after.get("metaCount").cloned().unwrap_or(json!(0)),
+        "afterHasAny": after.get("hasAny").cloned().unwrap_or(json!(false)),
+        "sizeBytes": size,
+        "sizeText": human_size(size),
+    }))
+}
+
+#[derive(Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Edits {
+    artist: Option<String>,
+    copyright: Option<String>,
+    description: Option<String>,
+    software: Option<String>,
+    date_time: Option<String>,
+    gps_lat: Option<Json>,
+    gps_lon: Option<Json>,
+    clear_gps: Option<bool>,
+}
+
+fn s(v: &Option<String>) -> String {
+    v.as_deref().unwrap_or("").trim().to_string()
+}
+
+fn js(v: &Option<Json>) -> String {
+    match v {
+        Some(Json::String(s)) => s.trim().replace(',', "."),
+        Some(Json::Number(n)) => n.to_string(),
+        _ => String::new(),
+    }
+}
+
+fn deg_to_dms(value: f64) -> Vec<Rational> {
+    let v = value.abs();
+    let deg = v.trunc();
+    let min_full = (v - deg) * 60.0;
+    let min = min_full.trunc();
+    let sec = ((min_full - min) * 60.0 * 10000.0).round() as u32;
+    vec![
+        Rational { num: deg as u32, denom: 1 },
+        Rational { num: min as u32, denom: 1 },
+        Rational { num: sec, denom: 10000 },
+    ]
+}
+
+fn ascii(tag: Tag, v: &str) -> Field {
+    Field { tag, ifd_num: In::PRIMARY, value: Value::Ascii(vec![v.as_bytes().to_vec()]) }
+}
+
+pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
+    let l = load(path)?;
+    let artist = s(&edits.artist);
+    let copyright = s(&edits.copyright);
+    let description = s(&edits.description);
+    let software = s(&edits.software);
+    let date_time = s(&edits.date_time);
+    let clear_gps = edits.clear_gps.unwrap_or(false);
+    let (lat_s, lon_s) = (js(&edits.gps_lat), js(&edits.gps_lon));
+    let mut gps: Option<(f64, f64)> = None;
+    if !clear_gps && !lat_s.is_empty() && !lon_s.is_empty() {
+        if let (Ok(lat), Ok(lon)) = (lat_s.parse::<f64>(), lon_s.parse::<f64>()) {
+            if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) {
+                gps = Some((lat, lon));
+            }
+        }
+    }
+
+    let edited = [Tag::Artist, Tag::Copyright, Tag::ImageDescription, Tag::Software, Tag::DateTime];
+    // Keep IFD0 + Exif + Interop fields; drop the edited tags, every GPS
+    // field (rewritten below or removed) and the thumbnail IFD.
+    let mut fields: Vec<Field> = l
+        .exif
+        .as_ref()
+        .map(|e| {
+            e.fields()
+                .filter(|f| f.ifd_num == In::PRIMARY && !is_pointer(f.tag))
+                .filter(|f| f.tag.context() != Context::Gps && !edited.contains(&f.tag))
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    for (tag, v) in [
+        (Tag::Artist, &artist),
+        (Tag::Copyright, &copyright),
+        (Tag::ImageDescription, &description),
+        (Tag::Software, &software),
+        (Tag::DateTime, &date_time),
+    ] {
+        if !v.is_empty() {
+            fields.push(ascii(tag, v));
+        }
+    }
+    if let Some((lat, lon)) = gps {
+        let g = |tag, value| Field { tag, ifd_num: In::PRIMARY, value };
+        fields.push(g(Tag::GPSVersionID, Value::Byte(vec![2, 3, 0, 0])));
+        fields.push(g(Tag::GPSLatitudeRef, Value::Ascii(vec![if lat >= 0.0 { b"N".to_vec() } else { b"S".to_vec() }])));
+        fields.push(g(Tag::GPSLatitude, Value::Rational(deg_to_dms(lat))));
+        fields.push(g(Tag::GPSLongitudeRef, Value::Ascii(vec![if lon >= 0.0 { b"E".to_vec() } else { b"W".to_vec() }])));
+        fields.push(g(Tag::GPSLongitude, Value::Rational(deg_to_dms(lon))));
+    }
+    let le = l.exif.as_ref().map(|e| e.little_endian()).unwrap_or(false);
+    let tiff = write_tiff(&fields, le)?;
+
+    let mut png_texts = Vec::new();
+    if l.fmt == Fmt::Png {
+        for (k, v) in [
+            ("Artist", &artist),
+            ("Copyright", &copyright),
+            ("Description", &description),
+            ("Software", &software),
+            ("Creation Time", &date_time),
+        ] {
+            if !v.is_empty() {
+                png_texts.push((k.to_string(), v.clone()));
+            }
+        }
+    }
+    let data = containers::rewrite(l.fmt, &l.data, tiff.as_deref(), &png_texts)?;
+    let out = unique_suffix(path, "_edited");
+    write_new(&out, &data)?;
+    let size = data.len() as u64;
+    Ok(json!({
+        "ok": true,
+        "source": path.to_string_lossy(),
+        "outPath": out.to_string_lossy(),
+        "outName": file_name(&out),
+        "outDir": out.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+        "sizeBytes": size,
+        "sizeText": human_size(size),
+        "gpsSet": gps.is_some(),
+        "gpsCleared": gps.is_none(),
+    }))
+}
+
+pub fn is_supported(path: &Path) -> bool {
+    path.extension()
+        .map(|e| SUPPORTED_EXT.contains(&e.to_string_lossy().to_lowercase().as_str()))
+        .unwrap_or(false)
+}
+
+pub fn analyze_many(paths: &[String]) -> Vec<Json> {
+    paths
+        .iter()
+        .map(|p| {
+            let path = Path::new(p);
+            if !is_supported(path) {
+                return json!({ "ok": false, "name": file_name(path), "path": p, "error": "unsupported" });
+            }
+            analyze(path).unwrap_or_else(|e| json!({ "ok": false, "name": file_name(path), "path": p, "error": e }))
+        })
+        .collect()
+}

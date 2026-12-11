@@ -1,0 +1,146 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
+
+//! Engine tests on synthetic images (built in memory, never real photos).
+
+use std::io::Cursor;
+
+use crate::containers::{self, Fmt};
+
+fn encode(fmt: image::ImageFormat, rgba: bool) -> Vec<u8> {
+    let img = image::RgbaImage::from_fn(37, 23, |x, y| image::Rgba([(x * 7) as u8, (y * 11) as u8, 90, if rgba { (x * 5) as u8 } else { 255 }]));
+    let dynimg = if rgba { image::DynamicImage::ImageRgba8(img) } else { image::DynamicImage::ImageRgb8(image::DynamicImage::ImageRgba8(img).to_rgb8()) };
+    let mut v = Vec::new();
+    dynimg.write_to(&mut Cursor::new(&mut v), fmt).unwrap();
+    v
+}
+
+fn jpeg_seg(marker: u8, payload: &[u8]) -> Vec<u8> {
+    let mut v = vec![0xFF, marker];
+    v.extend_from_slice(&((payload.len() + 2) as u16).to_be_bytes());
+    v.extend_from_slice(payload);
+    v
+}
+
+fn tiff_with_artist(name: &str) -> Vec<u8> {
+    let f = exif::Field { tag: exif::Tag::Artist, ifd_num: exif::In::PRIMARY, value: exif::Value::Ascii(vec![name.as_bytes().to_vec()]) };
+    let mut w = exif::experimental::Writer::new();
+    w.push_field(&f);
+    let mut c = Cursor::new(Vec::new());
+    w.write(&mut c, false).unwrap();
+    c.into_inner()
+}
+
+fn contains(hay: &[u8], needle: &[u8]) -> bool {
+    hay.windows(needle.len()).any(|w| w == needle)
+}
+
+#[test]
+fn jpeg_strip_removes_app_segments_and_trailer() {
+    let base = encode(image::ImageFormat::Jpeg, false);
+    let mut exif = b"Exif\0\0".to_vec();
+    exif.extend(tiff_with_artist("Secret Person"));
+    let mut d = base[..2].to_vec();
+    d.extend(jpeg_seg(0xE1, &exif));
+    d.extend(jpeg_seg(0xE1, b"http://ns.adobe.com/xap/1.0/\0<x>secret-xmp</x>"));
+    d.extend(jpeg_seg(0xFE, b"secret comment"));
+    d.extend(jpeg_seg(0xED, b"Photoshop 3.0\0secret-iptc"));
+    d.extend(&base[2..]);
+    d.extend(b"\xFF\xD8secret-trailer\xFF\xD9");
+
+    let raw = containers::read_meta(Fmt::Jpeg, &d).unwrap();
+    assert!(raw.exif.is_some() && raw.xmp.is_some());
+    assert_eq!(raw.texts.len(), 1);
+    assert!(raw.other.iter().any(|o| o.contains("IPTC")));
+
+    let out = containers::strip(Fmt::Jpeg, &d, None).unwrap();
+    for s in [&b"Secret Person"[..], b"secret-xmp", b"secret comment", b"secret-iptc", b"secret-trailer"] {
+        assert!(!contains(&out, s), "leaked {:?}", String::from_utf8_lossy(s));
+    }
+    assert_eq!(containers::image_payload(Fmt::Jpeg, &out), containers::image_payload(Fmt::Jpeg, &d));
+    let a = image::load_from_memory(&d).unwrap().to_rgba8();
+    let b = image::load_from_memory(&out).unwrap().to_rgba8();
+    assert_eq!(a.as_raw(), b.as_raw());
+}
+
+#[test]
+fn jpeg_rewrite_replaces_exif_only() {
+    let base = encode(image::ImageFormat::Jpeg, false);
+    let mut d = base[..2].to_vec();
+    d.extend(jpeg_seg(0xFE, b"keep me"));
+    d.extend(&base[2..]);
+    let t = tiff_with_artist("New Artist");
+    let out = containers::rewrite(Fmt::Jpeg, &d, Some(&t), &[]).unwrap();
+    assert!(contains(&out, b"New Artist") && contains(&out, b"keep me"));
+    let raw = containers::read_meta(Fmt::Jpeg, &out).unwrap();
+    assert_eq!(raw.exif.unwrap(), t);
+}
+
+#[test]
+fn png_strip_keeps_image_chunks() {
+    let base = encode(image::ImageFormat::Png, true);
+    let chunks = [
+        containers_test_chunk(b"tEXt", b"Author\0Secret Person"),
+        containers_test_chunk(b"eXIf", &tiff_with_artist("Secret Person")),
+        containers_test_chunk(b"prVt", b"secret-private"),
+    ];
+    let mut d = base[..33].to_vec(); // signature + IHDR
+    for c in &chunks {
+        d.extend(c);
+    }
+    d.extend(&base[33..]);
+    let raw = containers::read_meta(Fmt::Png, &d).unwrap();
+    assert!(raw.exif.is_some());
+    assert_eq!(raw.texts, vec![("Author".to_string(), "Secret Person".to_string())]);
+    let out = containers::strip(Fmt::Png, &d, None).unwrap();
+    assert!(!contains(&out, b"Secret Person") && !contains(&out, b"secret-private"));
+    assert_eq!(containers::image_payload(Fmt::Png, &out), containers::image_payload(Fmt::Png, &d));
+    image::load_from_memory(&out).unwrap();
+}
+
+fn containers_test_chunk(ty: &[u8; 4], data: &[u8]) -> Vec<u8> {
+    let mut v = (data.len() as u32).to_be_bytes().to_vec();
+    v.extend_from_slice(ty);
+    v.extend_from_slice(data);
+    let mut crc = flate2::Crc::new();
+    crc.update(ty);
+    crc.update(data);
+    v.extend_from_slice(&crc.sum().to_be_bytes());
+    v
+}
+
+#[test]
+fn webp_simple_gets_vp8x_when_exif_added() {
+    let d = encode(image::ImageFormat::WebP, true); // lossless VP8L, simple layout
+    let t = tiff_with_artist("Someone");
+    let out = containers::rewrite(Fmt::Webp, &d, Some(&t), &[]).unwrap();
+    assert_eq!(&out[12..16], b"VP8X");
+    assert_eq!(out[20] & 0x08, 0x08, "EXIF flag");
+    assert_eq!(out[20] & 0x10, 0x10, "alpha flag");
+    let a = image::load_from_memory(&d).unwrap().to_rgba8();
+    let b = image::load_from_memory(&out).unwrap().to_rgba8();
+    assert_eq!(a.as_raw(), b.as_raw());
+    assert_eq!(containers::read_meta(Fmt::Webp, &out).unwrap().exif.unwrap(), t);
+
+    let stripped = containers::strip(Fmt::Webp, &out, None).unwrap();
+    assert!(!contains(&stripped, b"Someone"));
+    assert_eq!(stripped[20] & 0x0C, 0, "EXIF/XMP flags cleared");
+}
+
+#[test]
+fn unique_suffix_never_overwrites() {
+    let dir = std::env::temp_dir().join(format!("pixclean-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = dir.join("a.jpg");
+    assert_eq!(crate::meta::unique_suffix(&src, "_clean"), dir.join("a_clean.jpg"));
+    std::fs::write(dir.join("a_clean.jpg"), b"x").unwrap();
+    assert_eq!(crate::meta::unique_suffix(&src, "_clean"), dir.join("a_clean_2.jpg"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn rejects_non_images() {
+    assert!(containers::detect(b"GIF89a....").is_none());
+    assert!(containers::read_meta(Fmt::Jpeg, b"\xFF\xD8\xFF\xE1\xFF\xFF").is_err());
+}

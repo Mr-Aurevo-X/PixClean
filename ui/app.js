@@ -28,7 +28,7 @@
         "100% sans télémétrie — seule connexion : vérif. versions",
       privacy: "Détail légal, chemins locaux et options réseau : À propos.",
       aboutTitle: "À propos — PixClean",
-      aboutBody: "Nettoyeur et éditeur de métadonnées d'images Mr-Aurevo-X. 100% gratuit, 100% local (Pillow). Affiche, édite (auteur, copyright, GPS…) ou supprime EXIF, GPS, XMP et commentaires. Mise à jour non garantie.",
+      aboutBody: "Nettoyeur et éditeur de métadonnées d'images Mr-Aurevo-X. 100% gratuit, 100% local. Affiche, édite (auteur, copyright, GPS…) ou supprime EXIF, GPS, XMP et commentaires. Mise à jour non garantie.",
       aboutRights: "Redistribution, reverse engineering ou suppression du copyright interdits sans accord écrit.",
       btnAbout: "À propos",
       aboutRepoLabel: "Repo GitHub (releases)",
@@ -96,7 +96,7 @@
       loadingMeta: "Lecture des métadonnées…",
       editedOk: "Enregistré → {name}",
       editError: "Échec de l'enregistrement : {err}",
-      disclaimer: "Une copie nettoyée *_clean est enregistrée à côté de l'original (les fichiers glissés vont dans Téléchargements). L'original n'est jamais modifié. Le ré-encodage JPEG/WebP peut légèrement recompresser l'image.",
+      disclaimer: "Une copie nettoyée *_clean est enregistrée à côté de l'original, qui n'est jamais modifié. L'image n'est pas ré-encodée : aucune perte de qualité (le profil couleur et l'orientation sont conservés).",
       badgeExif: "EXIF",
       badgeGps: "GPS",
       badgeXmp: "XMP",
@@ -128,7 +128,7 @@
         "100% no telemetry — only network: version check",
       privacy: "Legal details, local paths and network options: About.",
       aboutTitle: "About — PixClean",
-      aboutBody: "Mr-Aurevo-X image metadata viewer, editor & cleaner. 100% free, 100% local (Pillow). View, edit (author, copyright, GPS…) or remove EXIF, GPS, XMP and comments. Updates not guaranteed.",
+      aboutBody: "Mr-Aurevo-X image metadata viewer, editor & cleaner. 100% free, 100% local. View, edit (author, copyright, GPS…) or remove EXIF, GPS, XMP and comments. Updates not guaranteed.",
       aboutRights: "Redistribution, reverse engineering, or stripping copyright is forbidden without written consent.",
       btnAbout: "About",
       aboutRepoLabel: "GitHub repo (releases)",
@@ -196,7 +196,7 @@
       loadingMeta: "Reading metadata…",
       editedOk: "Saved → {name}",
       editError: "Save failed: {err}",
-      disclaimer: "A cleaned *_clean copy is saved next to the original (dropped files go to Downloads). The original is never modified. JPEG/WebP re-encoding may slightly recompress the image.",
+      disclaimer: "A cleaned *_clean copy is saved next to the original, which is never modified. The image is not re-encoded: no quality loss (color profile and orientation are kept).",
       badgeExif: "EXIF",
       badgeGps: "GPS",
       badgeXmp: "XMP",
@@ -372,6 +372,26 @@
     renderCards();
     if (added) setStatus(fmt("statusAdded", { n: added }));
     if (firstPath) selectItem(firstPath);
+  }
+
+  async function addDroppedPaths(paths) {
+    const api = await apiReady();
+    if (!api || !api.analyze_paths) return;
+    const wanted = paths.filter((p) => isSupported(p));
+    paths.filter((p) => !isSupported(p)).forEach((p) =>
+      setStatus(fmt("statusUnsupported", { name: String(p).split(/[\\/]/).pop() })));
+    if (!wanted.length) return;
+    try {
+      const res = await api.analyze_paths(wanted);
+      let added = 0;
+      let firstPath = null;
+      ((res && res.items) || []).forEach((it) => {
+        if (upsert(it)) { added += 1; if (!firstPath) firstPath = it.path; }
+      });
+      renderCards();
+      if (added) setStatus(fmt("statusAdded", { n: added }));
+      if (firstPath) selectItem(firstPath);
+    } catch (e) { setStatus(fmt("statusError", { err: String((e && e.message) || e) })); }
   }
 
   /* ---------- Strip ---------- */
@@ -571,6 +591,13 @@
       e.preventDefault(); e.stopPropagation(); dz.classList.remove("drag");
       const files = e.dataTransfer && e.dataTransfer.files;
       if (files && files.length) addDroppedFiles(files);
+    });
+    // Tauri: native drops carry real paths (HTML5 drop events do not fire).
+    window.addEventListener("pixclean:dragstate", (e) =>
+      dz.classList.toggle("drag", !!(e.detail && e.detail.active)));
+    window.addEventListener("pixclean:drop", (e) => {
+      const paths = (e.detail && e.detail.paths) || [];
+      if (paths.length) addDroppedPaths(paths);
     });
     // Accept drops anywhere on the window too.
     window.addEventListener("dragover", (e) => e.preventDefault());

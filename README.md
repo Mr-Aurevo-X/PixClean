@@ -13,10 +13,10 @@ _EXIF · GPS · XMP metadata stripper — 100% local, 100% free._
 
 ## Télécharger / Download
 
-**[➜ Dernière version (PixClean.exe)](https://github.com/Mr-Aurevo-X/PixClean/releases/latest)**
+**[➜ Dernière version (PixClean_x.y.z_x64-setup.exe)](https://github.com/Mr-Aurevo-X/PixClean/releases/latest)**
 
-Téléchargez `PixClean.exe`, double-cliquez, c'est prêt. Aucune installation.
-_Download `PixClean.exe`, double-click, done. No install._
+Téléchargez l'installeur `PixClean_<version>_x64-setup.exe` et lancez-le (installation par utilisateur, sans droits administrateur). Désinstallation : Paramètres Windows › Applications.
+_Download the `PixClean_<version>_x64-setup.exe` installer and run it (per-user install, no admin rights). Uninstall from Windows Settings › Apps._
 
 Windows peut afficher « potentiellement dangereux » : les binaires ne sont pas signés Authenticode (pas de certificat éditeur payant). C’est un avertissement de réputation SmartScreen, pas un verdict antivirus.  
 _Windows may flag the app as potentially unsafe: binaries are not Authenticode-signed (no paid publisher certificate). That is a SmartScreen reputation warning, not an antivirus verdict._
@@ -42,12 +42,15 @@ _Windows may flag the app as potentially unsafe: binaries are not Authenticode-s
   _Add / edit: always-visible form to add or change Author, Copyright, Description,
   Software, Capture date and GPS coordinates — even on a bare image. Save with this
   metadata → `name_edited.ext` copy (no stripping)._
-- **Nettoyage** : supprime EXIF, GPS, XMP et commentaires ; enregistre une copie
-  `nom_clean.ext`. **L'original n'est jamais modifié.**
-  _Strips EXIF, GPS, XMP and comments; saves a `name_clean.ext` copy. The original is never touched._
+- **Nettoyage sans perte** : supprime EXIF, GPS, XMP, IPTC, commentaires et blocs
+  privés, sans ré-encoder l'image (pixels identiques, profil couleur et orientation
+  conservés) ; enregistre une copie `nom_clean.ext`. **L'original n'est jamais modifié.**
+  _Lossless cleaning: strips EXIF, GPS, XMP, IPTC, comments and private blocks without
+  re-encoding (identical pixels, color profile and orientation kept); saves a
+  `name_clean.ext` copy. The original is never touched._
 - Aperçu miniature, taille, dimensions, format. Interface FR / EN.
 
-100 % hors-ligne (Pillow). _100% offline (Pillow)._
+100 % hors-ligne (Tauri + Rust). _100% offline (Tauri + Rust)._
 
 ---
 
@@ -57,20 +60,28 @@ _Windows may flag the app as potentially unsafe: binaries are not Authenticode-s
 - Seul appel réseau optionnel : vérif. de version GitHub Releases (désactivable dans **À propos**). Mises à jour non garanties.
 - **100 % gratuit** pour usage personnel.
 - **Mises à jour non garanties** (best-effort via GitHub Releases).
-- Le nettoyage ré-encode l'image (JPEG/WebP légèrement recompressés) ; l'original
+- Le nettoyage ne ré-encode pas l'image : aucune perte de qualité ; l'original
   reste disponible.
 - Logiciel propriétaire — voir [`LICENSE`](./LICENSE).
 
 ---
 
-## ðŸ”§ Build (dev)
+## Build (dev)
+
+Prérequis : Rust (stable), Node.js, WebView2 (inclus dans Windows 11).
 
 ```bat
-pip install -r requirements.txt
 Build.cmd
 ```
 
-Produit `PixClean.exe` (fenêtré, icône, `ui/` embarqué). Lancement dev : `Lancer.bat`.
+Produit `src-tauri\target\release\bundle\nsis\PixClean_<version>_x64-setup.exe`.
+Lancement dev : `Lancer.cmd` (`npm run desktop`, rechargement de `ui/`).
+
+- UI : `ui/` (HTML/JS d'origine) + `ui/tauri-bridge.js` (pont `invoke`).
+- Moteur : `src-tauri/src/` (`containers.rs` = JPEG/PNG/WebP, `meta.rs` = analyse / édition).
+- Tests : `cargo test` dans `src-tauri/`, puis `python tests/make_fixtures.py` et
+  `python tests/verify.py <pixclean_cli.exe> <dossier>` (images synthétiques, comparaison avec l'ancien moteur Python).
+- Ancienne version Python (pywebview + PyInstaller) : `_legacy-python/`. Détails : [`docs/MIGRATION-TAURI.md`](docs/MIGRATION-TAURI.md).
 
 ---
 

@@ -6,7 +6,7 @@ a = Analysis(
     ['host\\host.py'],
     pathex=['host'],
     binaries=[],
-    datas=[('ui', 'ui'), ('VERSION', '.'), ('host/crypto_donations.json', '.')],
+    datas=[('..\\ui', 'ui'), ('..\\VERSION', '.'), ('host/crypto_donations.json', '.')],
     hiddenimports=['clr', 'updater', 'window_chrome', 'PIL', 'PIL.Image', 'PIL.ImageOps'],
     hookspath=[],
     hooksconfig={},
@@ -35,5 +35,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['brand-icon.ico'],
+    icon=['..\\brand-icon.ico'],
 )

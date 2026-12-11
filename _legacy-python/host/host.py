@@ -213,6 +213,11 @@ def app_dir() -> Path:
 
 
 def ui_dir() -> Path:
+    # Legacy layout: host.py lives in _legacy-python/host, the UI in ../../ui.
+    if not getattr(sys, "frozen", False):
+        shared = app_dir().parent / "ui"
+        if (shared / "index.html").is_file():
+            return shared
     external = app_dir() / "ui"
     if (external / "index.html").is_file():
         return external
