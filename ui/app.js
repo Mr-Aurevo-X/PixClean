@@ -58,9 +58,6 @@
       updateDetail: "v{local} → v{remote}",
       btnUpdate: "Mettre à jour",
       btnLater: "Plus tard",
-      updateApplying: "Mise à jour des sources…",
-      updateDone: "Sources à jour — relancez Lancer.bat",
-      updateFail: "Mise à jour impossible",
       ready: "Prêt",
       dropTitle: "Glissez vos images ici",
       dropSub: "ou cliquez pour parcourir — JPEG · PNG · WebP",
@@ -158,9 +155,6 @@
       updateDetail: "v{local} → v{remote}",
       btnUpdate: "Update",
       btnLater: "Later",
-      updateApplying: "Updating sources…",
-      updateDone: "Sources updated — relaunch Lancer.bat",
-      updateFail: "Update failed",
       ready: "Ready",
       dropTitle: "Drop your images here",
       dropSub: "or click to browse — JPEG · PNG · WebP",
@@ -948,17 +942,6 @@
       window.__pendingReleaseUrl = info.htmlUrl || (info.repo ? `https://github.com/${info.repo}/releases/latest` : "");
       showUpdateBanner(info);
     } catch (_) {}
-  }
-  async function applyUpdateNow() {
-    const api = await apiReady();
-    if (!api || !api.apply_update) return;
-    $("btnUpdateNow").disabled = true; setStatus(t("updateApplying"));
-    try {
-      const res = await api.apply_update();
-      if (res && res.ok && res.applied) { setStatus(t("updateDone")); hideUpdateBanner(); return; }
-      setStatus((res && res.error) || t("updateFail"));
-    } catch (e) { setStatus(String((e && e.message) || e) || t("updateFail")); }
-    finally { $("btnUpdateNow").disabled = false; }
   }
   async function dismissUpdateLater() {
     const api = await apiReady(); hideUpdateBanner();

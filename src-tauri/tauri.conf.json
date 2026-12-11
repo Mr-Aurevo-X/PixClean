@@ -49,8 +49,7 @@
       "../NOTICE": "legal/NOTICE",
       "../TRADEMARK.md": "legal/TRADEMARK.md",
       "../PRIVACY.md": "legal/PRIVACY.md",
-      "../TERMS.md": "legal/TERMS.md",
-      "../CGU.md": "legal/CGU.md"
+      "../TERMS.md": "legal/TERMS.md"
     },
     "windows": {
       "nsis": {

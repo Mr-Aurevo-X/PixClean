@@ -1,3 +1,21 @@
+Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+
 Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
 
-Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+This software is licensed under the PolyForm Noncommercial License 1.0.0.
+See the LICENSE file for the full terms.
+
+Third-party components
+----------------------
+
+PixClean bundles the following third-party components, each under its own
+license (license texts are available from the listed projects):
+
+- Tauri (https://tauri.app) and its plugins - MIT or Apache-2.0
+- kamadak-exif (https://github.com/kamadak/exif-rs) - BSD-2-Clause
+- image (https://github.com/image-rs/image) - MIT or Apache-2.0
+- flate2, base64, serde, serde_json, arboard - MIT or Apache-2.0
+- Outfit font (https://github.com/Outfitio/Outfit-Fonts) - SIL Open Font License 1.1
+- JetBrains Mono font (https://github.com/JetBrains/JetBrainsMono) - SIL Open Font License 1.1
+
+The full list of Rust dependencies is in src-tauri/Cargo.lock.

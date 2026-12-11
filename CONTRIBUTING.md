@@ -1,7 +1,5 @@
 # Contributing — read-only distribution
 
-[Français](CONTRIBUTING.md) · [English](CONTRIBUTING.en.md)
-
 This repository is a **read-only public distribution**.
 
 The project is developed exclusively by the owner (**closed inner-source**).  
