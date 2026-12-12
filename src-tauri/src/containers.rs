@@ -70,7 +70,11 @@ fn latin1(b: &[u8]) -> String {
 #[derive(Debug)]
 enum JItem {
     /// Marker segment with a length field. `start..end` covers FF xx + length + payload.
-    Seg { marker: u8, start: usize, end: usize },
+    Seg {
+        marker: u8,
+        start: usize,
+        end: usize,
+    },
     /// Marker without payload (RSTn, TEM).
     Standalone { marker: u8 },
     /// Entropy-coded scan data following an SOS segment.
@@ -120,7 +124,11 @@ fn parse_jpeg(d: &[u8]) -> Result<Jpeg, String> {
                     return Err(err("corrupt JPEG segment length"));
                 }
                 let end = pos + len;
-                items.push(JItem::Seg { marker, start: mstart, end });
+                items.push(JItem::Seg {
+                    marker,
+                    start: mstart,
+                    end,
+                });
                 pos = end;
                 if marker == 0xDA {
                     // Entropy-coded data until the next real marker.
@@ -169,7 +177,9 @@ fn jpeg_meta(d: &[u8]) -> Result<RawMeta, String> {
     let mut m = RawMeta::default();
     let mut ext_xmp = false;
     for it in &j.items {
-        let JItem::Seg { marker, start, end } = *it else { continue };
+        let JItem::Seg { marker, start, end } = *it else {
+            continue;
+        };
         let p = jpeg_payload(d, start, end);
         match marker {
             0xE1 if p.starts_with(EXIF_PREFIX) => {
@@ -185,7 +195,10 @@ fn jpeg_meta(d: &[u8]) -> Result<RawMeta, String> {
             0xE2 if p.starts_with(b"MPF\0") => m.other.push("MPF (images secondaires)".into()),
             0xED => m.other.push("IPTC / Photoshop".into()),
             0xFE => {
-                let text = String::from_utf8_lossy(p).trim_matches('\0').trim().to_string();
+                let text = String::from_utf8_lossy(p)
+                    .trim_matches('\0')
+                    .trim()
+                    .to_string();
                 m.texts.push(("Comment".into(), text));
             }
             0xE0 if p.starts_with(b"JFIF\0") => {}
@@ -297,7 +310,11 @@ fn parse_png(d: &[u8]) -> Result<Vec<PngChunk<'_>>, String> {
             return Err(err("truncated PNG chunk"));
         }
         let ty = [d[pos + 4], d[pos + 5], d[pos + 6], d[pos + 7]];
-        out.push(PngChunk { ty, data: &d[pos + 8..pos + 8 + len], raw: &d[pos..end] });
+        out.push(PngChunk {
+            ty,
+            data: &d[pos + 8..pos + 8 + len],
+            raw: &d[pos..end],
+        });
         pos = end;
         if &ty == b"IEND" {
             break;
@@ -398,7 +415,11 @@ fn png_meta(d: &[u8]) -> Result<RawMeta, String> {
 
 /// Encode a PNG text chunk: tEXt when the value is Latin-1, else iTXt.
 fn png_text_chunk(key: &str, value: &str) -> Vec<u8> {
-    let key_l1: Vec<u8> = key.chars().filter(|&c| (c as u32) < 256).map(|c| c as u8).collect();
+    let key_l1: Vec<u8> = key
+        .chars()
+        .filter(|&c| (c as u32) < 256)
+        .map(|c| c as u8)
+        .collect();
     if value.chars().all(|c| (c as u32) < 256 && c != '\0') {
         let mut data = key_l1;
         data.push(0);
@@ -455,11 +476,16 @@ fn parse_webp(d: &[u8]) -> Result<Vec<WChunk<'_>>, String> {
         let id = [d[pos], d[pos + 1], d[pos + 2], d[pos + 3]];
         let len = u32::from_le_bytes([d[pos + 4], d[pos + 5], d[pos + 6], d[pos + 7]]) as usize;
         let start = pos + 8;
-        let end = start.checked_add(len).ok_or_else(|| err("corrupt WebP chunk"))?;
+        let end = start
+            .checked_add(len)
+            .ok_or_else(|| err("corrupt WebP chunk"))?;
         if end > d.len() {
             return Err(err("truncated WebP chunk"));
         }
-        out.push(WChunk { id, data: &d[start..end] });
+        out.push(WChunk {
+            id,
+            data: &d[start..end],
+        });
         pos = end + (len & 1);
     }
     Ok(out)
@@ -483,7 +509,9 @@ fn webp_write(chunks: &[(Vec<u8>, [u8; 4])]) -> Vec<u8> {
     out
 }
 
-const WEBP_KEEP: &[&[u8; 4]] = &[b"VP8 ", b"VP8L", b"VP8X", b"ALPH", b"ANIM", b"ANMF", b"ICCP"];
+const WEBP_KEEP: &[&[u8; 4]] = &[
+    b"VP8 ", b"VP8L", b"VP8X", b"ALPH", b"ANIM", b"ANMF", b"ICCP",
+];
 const VP8X_ICC: u8 = 0x20;
 const VP8X_ALPHA: u8 = 0x10;
 const VP8X_EXIF: u8 = 0x08;
@@ -551,7 +579,8 @@ fn webp_rebuild(d: &[u8], keep_meta: bool, exif: Option<&[u8]>) -> Result<Vec<u8
     let has_vp8x = kept.first().map(|(_, id)| id == b"VP8X").unwrap_or(false);
     if need_ext && !has_vp8x {
         let (data, id) = kept.first().ok_or_else(|| err("empty WebP"))?;
-        let (w, h, alpha) = webp_simple_info(id, data).ok_or_else(|| err("unsupported WebP layout"))?;
+        let (w, h, alpha) =
+            webp_simple_info(id, data).ok_or_else(|| err("unsupported WebP layout"))?;
         let mut x = vec![0u8; 10];
         if alpha {
             x[0] |= VP8X_ALPHA;
@@ -608,8 +637,15 @@ pub fn strip(fmt: Fmt, d: &[u8], exif: Option<&[u8]>) -> Result<Vec<u8>, String>
 }
 
 /// Keys of PNG text chunks replaced by the edit form (lowercase).
-pub const PNG_EDIT_KEYS: &[&str] =
-    &["artist", "author", "copyright", "description", "comment", "software", "creation time"];
+pub const PNG_EDIT_KEYS: &[&str] = &[
+    "artist",
+    "author",
+    "copyright",
+    "description",
+    "comment",
+    "software",
+    "creation time",
+];
 
 /// Replace the EXIF block (None = remove it) and, for PNG, the edited text
 /// chunks. Every other block is kept.

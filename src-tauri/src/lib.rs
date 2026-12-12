@@ -27,7 +27,9 @@ const CRYPTO_JSON: &str = include_str!("../resources/crypto_donations.json");
 fn suite_dir() -> PathBuf {
     let local = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("USERPROFILE").map(|h| PathBuf::from(h).join("AppData").join("Local")))
+        .or_else(|| {
+            std::env::var_os("USERPROFILE").map(|h| PathBuf::from(h).join("AppData").join("Local"))
+        })
         .unwrap_or_default();
     local.join("Mr-Aurevo-X")
 }
@@ -54,7 +56,8 @@ fn merge_json(path: &Path, patch: Map<String, Json>) -> Result<Map<String, Json>
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let text = serde_json::to_string_pretty(&Json::Object(cur.clone())).map_err(|e| e.to_string())? + "\n";
+    let text =
+        serde_json::to_string_pretty(&Json::Object(cur.clone())).map_err(|e| e.to_string())? + "\n";
     std::fs::write(path, text).map_err(|e| e.to_string())?;
     Ok(cur)
 }
@@ -77,11 +80,16 @@ fn suite_accent() -> String {
             return env.trim().to_string();
         }
     }
-    suite_str("accent").filter(|s| valid_hex(s)).unwrap_or_else(|| DEFAULT_ACCENT.into())
+    suite_str("accent")
+        .filter(|s| valid_hex(s))
+        .unwrap_or_else(|| DEFAULT_ACCENT.into())
 }
 
 fn suite_language() -> String {
-    let env = std::env::var("MRAUREVOX_LANG").unwrap_or_default().trim().to_lowercase();
+    let env = std::env::var("MRAUREVOX_LANG")
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase();
     if env == "fr" || env == "en" {
         return env;
     }
@@ -104,7 +112,10 @@ fn update_check_enabled() -> bool {
         None => {
             // Legacy per-app opt-out, migrated once (as updater.py).
             if read_json(&app_settings_path()).get("checkUpdates") == Some(&Json::Bool(false)) {
-                let _ = merge_json(&user_settings_path(), obj(json!({ "checkGithubUpdates": false })));
+                let _ = merge_json(
+                    &user_settings_path(),
+                    obj(json!({ "checkGithubUpdates": false })),
+                );
                 false
             } else {
                 true
@@ -124,7 +135,11 @@ fn get_suite_settings() -> Json {
 
 #[tauri::command]
 fn set_suite_language(lang: Option<String>) -> Json {
-    let key = if lang.unwrap_or_default().trim().eq_ignore_ascii_case("en") { "en" } else { "fr" };
+    let key = if lang.unwrap_or_default().trim().eq_ignore_ascii_case("en") {
+        "en"
+    } else {
+        "fr"
+    };
     match merge_json(&user_settings_path(), obj(json!({ "language": key }))) {
         Ok(_) => json!({ "ok": true, "language": key }),
         Err(e) => json!({ "ok": false, "error": e }),
@@ -134,7 +149,10 @@ fn set_suite_language(lang: Option<String>) -> Json {
 #[tauri::command]
 fn set_check_updates(enabled: Option<bool>) -> Json {
     let enabled = enabled.unwrap_or(true);
-    match merge_json(&user_settings_path(), obj(json!({ "checkGithubUpdates": enabled }))) {
+    match merge_json(
+        &user_settings_path(),
+        obj(json!({ "checkGithubUpdates": enabled })),
+    ) {
         Ok(_) => json!({
             "ok": true,
             "checkGithubUpdates": enabled,
@@ -148,7 +166,11 @@ fn set_check_updates(enabled: Option<bool>) -> Json {
 #[tauri::command]
 fn get_update_prefs() -> Json {
     let enabled = update_check_enabled();
-    let skip = read_json(&app_settings_path()).get("skipVersion").and_then(Json::as_str).unwrap_or("").to_string();
+    let skip = read_json(&app_settings_path())
+        .get("skipVersion")
+        .and_then(Json::as_str)
+        .unwrap_or("")
+        .to_string();
     json!({
         "ok": true,
         "checkGithubUpdates": enabled,
@@ -162,7 +184,11 @@ fn get_update_prefs() -> Json {
 
 #[tauri::command]
 fn dismiss_update(version: Option<String>) -> Json {
-    let v = version.unwrap_or_default().trim().trim_start_matches(['v', 'V']).to_string();
+    let v = version
+        .unwrap_or_default()
+        .trim()
+        .trim_start_matches(['v', 'V'])
+        .to_string();
     if !v.is_empty() {
         let _ = merge_json(&app_settings_path(), obj(json!({ "skipVersion": v })));
     }
@@ -184,7 +210,10 @@ fn get_version(app: tauri::AppHandle) -> Json {
 #[tauri::command]
 fn get_about_local_paths() -> Json {
     let mut paths = Vec::new();
-    if let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)) {
+    if let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_path_buf))
+    {
         paths.push(json!({
             "id": "app",
             "label": "Installation (dossier de l’exe)",
@@ -216,20 +245,28 @@ fn get_about_local_paths() -> Json {
 // ------------------------------------------------------- links / clipboard ---
 
 fn allowed_release_url(raw: &str) -> bool {
-    let Some(rest) = raw.strip_prefix("https://") else { return false };
+    let Some(rest) = raw.strip_prefix("https://") else {
+        return false;
+    };
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
     let host = host.to_lowercase();
     let org = path.split('/').next().unwrap_or("").to_lowercase();
     (host == "github.com" || host == "www.github.com")
         && org == "mr-aurevo-x"
         && path.to_lowercase().contains("/releases")
-        && !raw.chars().any(|c| c.is_whitespace() || c == '"' || c == '\\')
+        && !raw
+            .chars()
+            .any(|c| c.is_whitespace() || c == '"' || c == '\\')
 }
 
 #[tauri::command]
 fn open_release_page(app: tauri::AppHandle, url: Option<String>) -> Json {
     let raw = url.unwrap_or_default().trim().to_string();
-    let raw = if raw.is_empty() { format!("https://github.com/{RELEASE_REPO}/releases/latest") } else { raw };
+    let raw = if raw.is_empty() {
+        format!("https://github.com/{RELEASE_REPO}/releases/latest")
+    } else {
+        raw
+    };
     if !allowed_release_url(&raw) {
         return json!({ "ok": false, "error": "release URL rejected" });
     }
@@ -267,10 +304,22 @@ fn copy_text(text: Option<String>) -> Json {
 }
 
 fn crypto_assets() -> Vec<Json> {
-    let data: Json = serde_json::from_str(CRYPTO_JSON.trim_start_matches('\u{feff}')).unwrap_or(Json::Null);
+    let data: Json =
+        serde_json::from_str(CRYPTO_JSON.trim_start_matches('\u{feff}')).unwrap_or(Json::Null);
     let mut out = Vec::new();
-    for row in data.get("assets").and_then(Json::as_array).into_iter().flatten() {
-        let g = |k: &str| row.get(k).and_then(Json::as_str).unwrap_or("").trim().to_string();
+    for row in data
+        .get("assets")
+        .and_then(Json::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let g = |k: &str| {
+            row.get(k)
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_string()
+        };
         let (id, addr) = (g("id").to_lowercase(), g("address"));
         if id.is_empty() || addr.is_empty() {
             continue;
@@ -305,7 +354,11 @@ fn copy_crypto_address(asset_id: Option<String>) -> Json {
     }
     let n = address.chars().count();
     let preview = if n > 16 {
-        format!("{}...{}", address.chars().take(8).collect::<String>(), address.chars().skip(n - 6).collect::<String>())
+        format!(
+            "{}...{}",
+            address.chars().take(8).collect::<String>(),
+            address.chars().skip(n - 6).collect::<String>()
+        )
     } else {
         address.clone()
     };
@@ -333,14 +386,18 @@ async fn pick_images(app: tauri::AppHandle) -> Json {
         .filter_map(|f| f.into_path().ok())
         .map(|p| p.to_string_lossy().into_owned())
         .collect();
-    let items = tauri::async_runtime::spawn_blocking(move || meta::analyze_many(&paths)).await.unwrap_or_default();
+    let items = tauri::async_runtime::spawn_blocking(move || meta::analyze_many(&paths))
+        .await
+        .unwrap_or_default();
     json!({ "ok": true, "items": items })
 }
 
 #[tauri::command]
 async fn analyze_paths(paths: Option<Vec<String>>) -> Json {
     let paths = paths.unwrap_or_default();
-    let items = tauri::async_runtime::spawn_blocking(move || meta::analyze_many(&paths)).await.unwrap_or_default();
+    let items = tauri::async_runtime::spawn_blocking(move || meta::analyze_many(&paths))
+        .await
+        .unwrap_or_default();
     json!({ "ok": true, "items": items })
 }
 
@@ -367,7 +424,8 @@ async fn save_with_edits(path: Option<String>, edits: Option<meta::Edits>) -> Js
     }
     let edits = edits.unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
-        meta::save_with_edits(&src, &edits).unwrap_or_else(|e| json!({ "ok": false, "source": p, "error": e }))
+        meta::save_with_edits(&src, &edits)
+            .unwrap_or_else(|e| json!({ "ok": false, "source": p, "error": e }))
     })
     .await
     .unwrap_or_else(|e| json!({ "ok": false, "error": e.to_string() }))

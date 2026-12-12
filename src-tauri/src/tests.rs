@@ -9,8 +9,19 @@ use std::io::Cursor;
 use crate::containers::{self, Fmt};
 
 fn encode(fmt: image::ImageFormat, rgba: bool) -> Vec<u8> {
-    let img = image::RgbaImage::from_fn(37, 23, |x, y| image::Rgba([(x * 7) as u8, (y * 11) as u8, 90, if rgba { (x * 5) as u8 } else { 255 }]));
-    let dynimg = if rgba { image::DynamicImage::ImageRgba8(img) } else { image::DynamicImage::ImageRgb8(image::DynamicImage::ImageRgba8(img).to_rgb8()) };
+    let img = image::RgbaImage::from_fn(37, 23, |x, y| {
+        image::Rgba([
+            (x * 7) as u8,
+            (y * 11) as u8,
+            90,
+            if rgba { (x * 5) as u8 } else { 255 },
+        ])
+    });
+    let dynimg = if rgba {
+        image::DynamicImage::ImageRgba8(img)
+    } else {
+        image::DynamicImage::ImageRgb8(image::DynamicImage::ImageRgba8(img).to_rgb8())
+    };
     let mut v = Vec::new();
     dynimg.write_to(&mut Cursor::new(&mut v), fmt).unwrap();
     v
@@ -24,7 +35,11 @@ fn jpeg_seg(marker: u8, payload: &[u8]) -> Vec<u8> {
 }
 
 fn tiff_with_artist(name: &str) -> Vec<u8> {
-    let f = exif::Field { tag: exif::Tag::Artist, ifd_num: exif::In::PRIMARY, value: exif::Value::Ascii(vec![name.as_bytes().to_vec()]) };
+    let f = exif::Field {
+        tag: exif::Tag::Artist,
+        ifd_num: exif::In::PRIMARY,
+        value: exif::Value::Ascii(vec![name.as_bytes().to_vec()]),
+    };
     let mut w = exif::experimental::Writer::new();
     w.push_field(&f);
     let mut c = Cursor::new(Vec::new());
@@ -43,7 +58,10 @@ fn jpeg_strip_removes_app_segments_and_trailer() {
     exif.extend(tiff_with_artist("Secret Person"));
     let mut d = base[..2].to_vec();
     d.extend(jpeg_seg(0xE1, &exif));
-    d.extend(jpeg_seg(0xE1, b"http://ns.adobe.com/xap/1.0/\0<x>secret-xmp</x>"));
+    d.extend(jpeg_seg(
+        0xE1,
+        b"http://ns.adobe.com/xap/1.0/\0<x>secret-xmp</x>",
+    ));
     d.extend(jpeg_seg(0xFE, b"secret comment"));
     d.extend(jpeg_seg(0xED, b"Photoshop 3.0\0secret-iptc"));
     d.extend(&base[2..]);
@@ -55,10 +73,23 @@ fn jpeg_strip_removes_app_segments_and_trailer() {
     assert!(raw.other.iter().any(|o| o.contains("IPTC")));
 
     let out = containers::strip(Fmt::Jpeg, &d, None).unwrap();
-    for s in [&b"Secret Person"[..], b"secret-xmp", b"secret comment", b"secret-iptc", b"secret-trailer"] {
-        assert!(!contains(&out, s), "leaked {:?}", String::from_utf8_lossy(s));
+    for s in [
+        &b"Secret Person"[..],
+        b"secret-xmp",
+        b"secret comment",
+        b"secret-iptc",
+        b"secret-trailer",
+    ] {
+        assert!(
+            !contains(&out, s),
+            "leaked {:?}",
+            String::from_utf8_lossy(s)
+        );
     }
-    assert_eq!(containers::image_payload(Fmt::Jpeg, &out), containers::image_payload(Fmt::Jpeg, &d));
+    assert_eq!(
+        containers::image_payload(Fmt::Jpeg, &out),
+        containers::image_payload(Fmt::Jpeg, &d)
+    );
     let a = image::load_from_memory(&d).unwrap().to_rgba8();
     let b = image::load_from_memory(&out).unwrap().to_rgba8();
     assert_eq!(a.as_raw(), b.as_raw());
@@ -92,10 +123,16 @@ fn png_strip_keeps_image_chunks() {
     d.extend(&base[33..]);
     let raw = containers::read_meta(Fmt::Png, &d).unwrap();
     assert!(raw.exif.is_some());
-    assert_eq!(raw.texts, vec![("Author".to_string(), "Secret Person".to_string())]);
+    assert_eq!(
+        raw.texts,
+        vec![("Author".to_string(), "Secret Person".to_string())]
+    );
     let out = containers::strip(Fmt::Png, &d, None).unwrap();
     assert!(!contains(&out, b"Secret Person") && !contains(&out, b"secret-private"));
-    assert_eq!(containers::image_payload(Fmt::Png, &out), containers::image_payload(Fmt::Png, &d));
+    assert_eq!(
+        containers::image_payload(Fmt::Png, &out),
+        containers::image_payload(Fmt::Png, &d)
+    );
     image::load_from_memory(&out).unwrap();
 }
 
@@ -121,7 +158,13 @@ fn webp_simple_gets_vp8x_when_exif_added() {
     let a = image::load_from_memory(&d).unwrap().to_rgba8();
     let b = image::load_from_memory(&out).unwrap().to_rgba8();
     assert_eq!(a.as_raw(), b.as_raw());
-    assert_eq!(containers::read_meta(Fmt::Webp, &out).unwrap().exif.unwrap(), t);
+    assert_eq!(
+        containers::read_meta(Fmt::Webp, &out)
+            .unwrap()
+            .exif
+            .unwrap(),
+        t
+    );
 
     let stripped = containers::strip(Fmt::Webp, &out, None).unwrap();
     assert!(!contains(&stripped, b"Someone"));
@@ -133,9 +176,15 @@ fn unique_suffix_never_overwrites() {
     let dir = std::env::temp_dir().join(format!("pixclean-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let src = dir.join("a.jpg");
-    assert_eq!(crate::meta::unique_suffix(&src, "_clean"), dir.join("a_clean.jpg"));
+    assert_eq!(
+        crate::meta::unique_suffix(&src, "_clean"),
+        dir.join("a_clean.jpg")
+    );
     std::fs::write(dir.join("a_clean.jpg"), b"x").unwrap();
-    assert_eq!(crate::meta::unique_suffix(&src, "_clean"), dir.join("a_clean_2.jpg"));
+    assert_eq!(
+        crate::meta::unique_suffix(&src, "_clean"),
+        dir.join("a_clean_2.jpg")
+    );
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

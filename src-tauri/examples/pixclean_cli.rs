@@ -13,16 +13,20 @@ use pixclean_lib::meta;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let (cmd, rest) = args.split_first().expect("usage: analyze|meta|strip|edit <file>...");
+    let (cmd, rest) = args
+        .split_first()
+        .expect("usage: analyze|meta|strip|edit <file>...");
     let out = match cmd.as_str() {
         "analyze" => serde_json::json!(meta::analyze_many(rest)),
         "meta" => serde_json::json!(rest
             .iter()
-            .map(|p| meta::read_metadata(Path::new(p)).unwrap_or_else(|e| serde_json::json!({"ok": false, "error": e})))
+            .map(|p| meta::read_metadata(Path::new(p))
+                .unwrap_or_else(|e| serde_json::json!({"ok": false, "error": e})))
             .collect::<Vec<_>>()),
         "strip" => serde_json::json!(rest
             .iter()
-            .map(|p| meta::strip(Path::new(p)).unwrap_or_else(|e| serde_json::json!({"ok": false, "error": e})))
+            .map(|p| meta::strip(Path::new(p))
+                .unwrap_or_else(|e| serde_json::json!({"ok": false, "error": e})))
             .collect::<Vec<_>>()),
         "edit" => {
             let edits: meta::Edits = serde_json::from_str(&rest[1]).expect("edits json");
