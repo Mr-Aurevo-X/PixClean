@@ -196,13 +196,6 @@ fn dismiss_update(version: Option<String>) -> Json {
 }
 
 #[tauri::command]
-fn set_auto_update(enabled: Option<bool>) -> Json {
-    let enabled = enabled.unwrap_or(false);
-    let _ = merge_json(&app_settings_path(), obj(json!({ "autoUpdate": enabled })));
-    json!({ "ok": true, "autoUpdate": enabled })
-}
-
-#[tauri::command]
 fn get_version(app: tauri::AppHandle) -> Json {
     json!({ "ok": true, "version": app.package_info().version.to_string(), "repo": RELEASE_REPO })
 }
@@ -314,14 +307,6 @@ fn copy_to_clipboard(text: &str) -> Result<(), String> {
     arboard::Clipboard::new()
         .and_then(|mut c| c.set_text(text.to_string()))
         .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn copy_text(text: Option<String>) -> Json {
-    match copy_to_clipboard(&text.unwrap_or_default()) {
-        Ok(()) => json!({ "ok": true }),
-        Err(e) => json!({ "ok": false, "error": e }),
-    }
 }
 
 fn crypto_assets() -> Vec<Json> {
@@ -490,12 +475,6 @@ fn reveal(app: tauri::AppHandle, path: Option<String>) -> Json {
     }
 }
 
-#[tauri::command]
-fn clear_temp() -> Json {
-    // Dropped files are now read in place (real paths): nothing to clean.
-    json!({ "ok": true })
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -507,12 +486,10 @@ pub fn run() {
             set_check_updates,
             get_update_prefs,
             dismiss_update,
-            set_auto_update,
             get_version,
             get_about_local_paths,
             open_release_page,
             open_support_url,
-            copy_text,
             list_crypto_donations,
             copy_crypto_address,
             pick_images,
@@ -521,7 +498,6 @@ pub fn run() {
             save_with_edits,
             strip,
             reveal,
-            clear_temp,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PixClean");

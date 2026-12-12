@@ -399,21 +399,6 @@ fn present(key: &str, group: &str) -> Json {
 
 // ------------------------------------------------------------- helpers ---
 
-pub fn human_size(n: u64) -> String {
-    let mut size = n as f64;
-    for unit in ["o", "Ko", "Mo", "Go"] {
-        if size < 1024.0 || unit == "Go" {
-            return if unit == "o" {
-                format!("{} {unit}", size as u64)
-            } else {
-                format!("{size:.1} {unit}")
-            };
-        }
-        size /= 1024.0;
-    }
-    format!("{n} o")
-}
-
 /// Collapse whitespace, drop NULs, cap the length (as `_fmt_value`).
 fn tidy(s: &str, limit: usize) -> String {
     let out = s
@@ -645,7 +630,6 @@ pub fn analyze(path: &Path) -> Result<Json, String> {
     item.insert("width".into(), json!(w));
     item.insert("height".into(), json!(h));
     item.insert("sizeBytes".into(), json!(size));
-    item.insert("sizeText".into(), json!(human_size(size)));
     item.insert("thumb".into(), json!(thumb));
     item.extend(report(&l));
     Ok(Json::Object(item))
@@ -883,7 +867,6 @@ pub fn strip(path: &Path) -> Result<Json, String> {
         "afterMeta": after.get("metaCount").cloned().unwrap_or(json!(0)),
         "afterHasAny": after.get("hasAny").cloned().unwrap_or(json!(false)),
         "sizeBytes": size,
-        "sizeText": human_size(size),
     }))
 }
 
@@ -1050,7 +1033,6 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
         "outName": file_name(&out),
         "outDir": out.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
         "sizeBytes": size,
-        "sizeText": human_size(size),
         "gpsSet": gps.is_some(),
         "gpsCleared": gps.is_none(),
         // The XMP block is copied as it is: it may still hold a location.

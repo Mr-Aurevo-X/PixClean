@@ -60,9 +60,6 @@
       aboutPathsIntro: "Identifie clairement quoi supprimer. Les préférences partagées Mr-Aurevo-X restent si d’autres apps les utilisent.",
       aboutPathCopied: "Chemin copié.",
       btnCopyPath: "Copier",
-      btnDisableUpdateCheck: "Désactiver la vérif. GitHub",
-      btnEnableUpdateCheck: "Réactiver la vérif. GitHub",
-      aboutNetNote: "100% local — seule connexion hors machine optionnelle : vérif. de version GitHub Releases.",
       btnClose: "Fermer",
       updateTitle: "Nouvelle version disponible",
       updateDetail: "v{local} → v{remote}",
@@ -174,9 +171,6 @@
       aboutPathsIntro: "Clear labels for what to remove. Shared Mr-Aurevo-X prefs stay if other apps use them.",
       aboutPathCopied: "Path copied.",
       btnCopyPath: "Copy",
-      btnDisableUpdateCheck: "Disable GitHub update check",
-      btnEnableUpdateCheck: "Enable GitHub update check",
-      aboutNetNote: "100% local — only optional off-machine call: GitHub Releases version check.",
       btnClose: "Close",
       updateTitle: "New version available",
       updateDetail: "v{local} → v{remote}",
@@ -381,33 +375,6 @@
     } catch (e) { setStatus(fmt("statusError", { err: String((e && e.message) || e) })); }
   }
 
-  function readAsDataURL(file) {
-    return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.onerror = reject;
-      r.readAsDataURL(file);
-    });
-  }
-
-  async function addDroppedFiles(fileList) {
-    const api = await apiReady();
-    if (!api || !api.add_dropped) return;
-    let added = 0;
-    let firstPath = null;
-    for (const file of Array.from(fileList)) {
-      if (!isSupported(file.name)) { setStatus(fmt("statusUnsupported", { name: file.name })); continue; }
-      try {
-        const dataUrl = await readAsDataURL(file);
-        const res = await api.add_dropped(file.name, dataUrl);
-        if (res && res.ok && upsert(res.item)) { added += 1; if (!firstPath) firstPath = res.item.path; }
-      } catch (_) {}
-    }
-    renderCards();
-    if (added) setStatus(fmt("statusAdded", { n: added }));
-    if (firstPath) selectItem(firstPath);
-  }
-
   async function addDroppedPaths(paths) {
     const api = await apiReady();
     if (!api || !api.analyze_paths) return;
@@ -468,13 +435,11 @@
     finally { $("btnStripAll").disabled = false; }
   }
 
-  async function clearList() {
-    const api = await apiReady();
+  function clearList() {
     items.clear();
     closeMeta();
     renderCards();
     setStatus("");
-    if (api && api.clear_temp) { try { await api.clear_temp(); } catch (_) {} }
   }
 
   /* ---------- Inline metadata panel (present + add/edit) ---------- */
@@ -632,8 +597,6 @@
       dz.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); dz.classList.remove("drag"); }));
     dz.addEventListener("drop", (e) => {
       e.preventDefault(); e.stopPropagation(); dz.classList.remove("drag");
-      const files = e.dataTransfer && e.dataTransfer.files;
-      if (files && files.length) addDroppedFiles(files);
     });
     // Tauri: native drops carry real paths (HTML5 drop events do not fire).
     window.addEventListener("pixclean:dragstate", (e) =>
@@ -644,12 +607,7 @@
     });
     // Accept drops anywhere on the window too.
     window.addEventListener("dragover", (e) => e.preventDefault());
-    window.addEventListener("drop", (e) => {
-      if (e.target && e.target.closest && e.target.closest("#dropzone")) return;
-      e.preventDefault();
-      const files = e.dataTransfer && e.dataTransfer.files;
-      if (files && files.length) addDroppedFiles(files);
-    });
+    window.addEventListener("drop", (e) => e.preventDefault());
   }
 
   /* ---------- Suite / chrome ---------- */
@@ -698,18 +656,6 @@
     $("updateBanner").hidden = false;
   }
   function hideUpdateBanner() { if ($("updateBanner")) $("updateBanner").hidden = true; }
-  
-  let updateCheckEnabled = true;
-
-  
-  
-  function aboutLangIsEn() {
-    try {
-      if (typeof suiteLang === "string") return suiteLang === "en";
-      if (typeof state !== "undefined" && state && state.lang === "en") return true;
-    } catch (_) {}
-    return false;
-  }
 
   async function refreshAboutLocalPaths(api) {
     const list = document.getElementById("aboutPathsList");
@@ -727,17 +673,17 @@
         if (r && Array.isArray(r.paths)) paths = r.paths;
       }
     } catch (_) {}
-    const en = aboutLangIsEn();
+    const isEn = en();
     for (const entry of paths) {
       if (!entry || !entry.path) continue;
       const item = document.createElement("div");
       item.className = "about-path-item";
       const label = document.createElement("div");
       label.className = "about-path-label";
-      label.textContent = (en && entry.labelEn) ? entry.labelEn : (entry.label || entry.id || "");
+      label.textContent = (isEn && entry.labelEn) ? entry.labelEn : (entry.label || entry.id || "");
       const hint = document.createElement("div");
       hint.className = "about-path-hint";
-      hint.textContent = (en && entry.hintEn) ? entry.hintEn : (entry.hint || "");
+      hint.textContent = (isEn && entry.hintEn) ? entry.hintEn : (entry.hint || "");
       const row = document.createElement("div");
       row.className = "about-repo-row";
       const input = document.createElement("input");
@@ -795,7 +741,6 @@
       if (api && api.set_suite_language) await api.set_suite_language(next);
     } catch (_) {}
     if (typeof suiteLang !== "undefined") suiteLang = next;
-    try { if (typeof state !== "undefined" && state) state.lang = next; } catch (_) {}
     document.documentElement.lang = next;
     syncLangSwitch(next);
     const suiteApi = window.MrAurevoXSuite || window.suite;
@@ -803,8 +748,6 @@
       suiteApi.applyI18n(next, SUITE_I18N);
     }
     if (typeof refreshLabels === "function") refreshLabels();
-    if (typeof applyLabels === "function") applyLabels();
-    if (typeof refreshChromeLabels === "function") refreshChromeLabels();
     try {
       if (typeof renderCards === "function") renderCards();
       if (shownGroups) renderGroups(shownGroups);
@@ -850,7 +793,7 @@
     if (hint && typeof t === "function") hint.textContent = enabled ? t("aboutHintOn") : t("aboutHintOff");
   }
 
-  async function wireRuleshubAbout() {
+  async function wireAbout() {
     const api = typeof apiReady === "function" ? await apiReady() : (window.pywebview && window.pywebview.api);
     await refreshGithubUpdateToggle(api);
     await refreshAboutVersion(api);
@@ -945,38 +888,10 @@
 
   async function refreshUpdateCheckButton(api) {
     try { await refreshGithubUpdateToggle(api); } catch (_) {}
-    // legacy button (if still present)
-
-    const btn = document.getElementById("btnToggleUpdateCheck");
-    const note = document.querySelector(".about-net");
-    if (!btn) return;
-    try {
-      if (api && api.get_update_prefs) {
-        const prefs = await api.get_update_prefs();
-        if (prefs && prefs.ok) updateCheckEnabled = prefs.checkUpdates !== false;
-      }
-    } catch (_) {}
-    btn.textContent = updateCheckEnabled
-      ? (typeof t === "function" ? t("btnDisableUpdateCheck") : "Désactiver la vérif. GitHub")
-      : (typeof t === "function" ? t("btnEnableUpdateCheck") : "Réactiver la vérif. GitHub");
-    if (note && typeof t === "function") note.textContent = t("aboutNetNote");
     const repoLbl = document.querySelector('label[for="aboutRepoUrl"]');
     const btnCopy = document.getElementById("btnCopyRepo");
     if (repoLbl && typeof t === "function") repoLbl.textContent = t("aboutRepoLabel");
     if (btnCopy && typeof t === "function") btnCopy.textContent = t("btnCopyRepo");
-  }
-
-  async function toggleUpdateCheck() {
-    const api = typeof apiReady === "function" ? await apiReady() : (window.pywebview && window.pywebview.api);
-    if (!api || !api.set_check_updates) return;
-    const next = !updateCheckEnabled;
-    try {
-      const res = await api.set_check_updates(next);
-      if (res && res.ok) updateCheckEnabled = res.checkUpdates !== false;
-    } catch (_) {}
-    await refreshUpdateCheckButton(api);
-    await fillAboutRepo(api);
-    await refreshAboutLocalPaths(api);
   }
 
   async function runUpdateCheck(api) {
@@ -1019,7 +934,7 @@
       await refreshUpdateCheckButton(api);
       await fillAboutRepo(api);
       await refreshAboutLocalPaths(api);
-      await wireRuleshubAbout();
+      await wireAbout();
     } catch (_) {}
     const d = $("aboutDialog"); if (d && d.showModal) d.showModal();
   });

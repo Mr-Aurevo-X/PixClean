@@ -129,14 +129,8 @@
     get_update_prefs: () => call("get_update_prefs"),
     set_update_check_pref: (enabled) => call("set_check_updates", { enabled: !!enabled }),
     set_check_updates: (enabled) => call("set_check_updates", { enabled: !!enabled }),
-    set_auto_update: (enabled) => call("set_auto_update", { enabled: !!enabled }),
     dismiss_update: (version) => call("dismiss_update", { version: version || "" }),
     check_for_update: () => checkForUpdate().catch((e) => ({ ok: false, updateAvailable: false, error: String(e) })),
-    apply_update: async () => ({
-      ok: false, applied: false, error: "in_app_update_disabled",
-      message: "Install from GitHub Releases in your browser.",
-      repoUrl: RELEASES, htmlUrl: RELEASES,
-    }),
     open_release_page: (url) => call("open_release_page", { url: url || "" }),
     get_about_local_paths: () => call("get_about_local_paths"),
 
@@ -144,18 +138,14 @@
     open_support_url: (kind) => call("open_support_url", { kind: kind || "" }),
     list_crypto_donations: () => call("list_crypto_donations"),
     copy_crypto_address: (assetId) => call("copy_crypto_address", { assetId: assetId || "" }),
-    copy_text: (text) => call("copy_text", { text: String(text == null ? "" : text) }),
 
     // core
     pick_images: () => call("pick_images"),
     analyze_paths: (paths) => call("analyze_paths", { paths: paths || [] }),
-    // HTML5 drops are intercepted by the native window; kept for API parity.
-    add_dropped: async (name) => ({ ok: false, error: "use_native_drop", name }),
     read_metadata: (path) => call("read_metadata", { path: path || "" }),
     save_with_edits: (path, edits) => call("save_with_edits", { path: path || "", edits: edits || {} }),
     strip: (paths) => call("strip", { paths: paths || [] }),
     reveal: (path) => call("reveal", { path: path || "" }),
-    clear_temp: () => call("clear_temp"),
   };
 
   window.pywebview = window.pywebview || {};
