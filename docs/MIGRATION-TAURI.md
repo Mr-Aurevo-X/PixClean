@@ -1,6 +1,6 @@
 # PixClean — migration Python → Tauri v2 (plan)
 
-Statut : plan écrit avant le code (2026-12-11). Ancien code : `_legacy-python/`.
+Statut : plan écrit avant le code (2026-12-11). L'ancienne version Python est dans l'historique Git.
 
 ## Ce que fait l'app Python (v2.0.2)
 
@@ -51,7 +51,7 @@ Crates :
 Images de test générées dans `tests/fixtures/` (script Python avec Pillow + EXIF/GPS/XMP/IPTC/COM/texte PNG), jamais sur des photos réelles. Vérifications :
 1. plus d'EXIF/GPS/XMP/IPTC/texte après nettoyage (relecture Pillow + recherche d'octets) ;
 2. pixels décodés identiques à l'original (Pillow), et même données compressées octet pour octet ;
-3. comparaison avec le résultat de l'ancien `_strip_path` Python (pixels différents en JPEG/WebP à cause du ré-encodage).
+3. comparaison faite pendant la migration avec l'ancien `_strip_path` Python (pixels différents en JPEG/WebP à cause du ré-encodage) ; ce script de comparaison a été retiré avec l'ancienne version.
 Tests unitaires Rust sur les parseurs (`cargo test`).
 
 ## Build

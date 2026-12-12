@@ -4,7 +4,6 @@
 
 @echo off
 REM Dev launcher: release exe if built, else "tauri dev" (hot reload of ui\).
-REM Legacy Python launcher: _legacy-python\Lancer-python.cmd
 cd /d "%~dp0"
 if exist "%~dp0src-tauri\target\release\pixclean.exe" (
   start "" /D "%~dp0" "%~dp0src-tauri\target\release\pixclean.exe"

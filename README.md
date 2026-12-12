@@ -72,12 +72,12 @@ Installer (NSIS):
 `Build.cmd` runs `npm run build` (`tauri build`). The installer lands in `src-tauri\target\release\bundle\nsis\`. `Lancer.cmd` starts the local release build if there is one, otherwise dev mode.
 
 - `src-tauri/src/containers.rs` reads and rebuilds the JPEG, PNG and WebP containers; `meta.rs` analyses, cleans and edits; `tests.rs` checks them on synthetic images.
-- `src-tauri/examples/pixclean_cli.rs` is a small command-line front end used by `tests/verify.py`, which compares the results with the former Python engine on images made by `tests/make_fixtures.py` (never real photos).
+- `src-tauri/examples/pixclean_cli.rs` is a small command-line front end for manual checks; `tests/make_fixtures.py` makes synthetic test images (never real photos).
 - `ui/vendor/pc-command-kit/` is a copy of the Mr-Aurevo-X UI kit; `ui/legal/` holds the legal texts shown in **About**. More: [RELEASES.md](RELEASES.md), [ISOLATION.md](ISOLATION.md).
 
 ### Legacy Python version
 
-Versions up to 2.0.2 were built with Python, pywebview and PyInstaller. That code is kept in `_legacy-python/` for reference only: the current build and installer do not use it. Migration notes: [docs/MIGRATION-TAURI.md](docs/MIGRATION-TAURI.md).
+Versions up to 2.0.2 were built with Python, pywebview and PyInstaller. That code is no longer in the source tree; it stays in the Git history. Migration notes: [docs/MIGRATION-TAURI.md](docs/MIGRATION-TAURI.md).
 
 ## Support the project
 

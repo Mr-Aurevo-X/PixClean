@@ -4,7 +4,6 @@
 
 @echo off
 REM Tauri v2 build -> src-tauri\target\release\bundle\nsis\PixClean_<ver>_x64-setup.exe
-REM Legacy Python/PyInstaller build: _legacy-python\Build-python.cmd
 cd /d "%~dp0"
 if not exist "node_modules\@tauri-apps\cli\" (
   call npm install --no-fund --no-audit || exit /b 1
