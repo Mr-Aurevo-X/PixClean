@@ -4,8 +4,8 @@
  * Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
  */
 /**
- * Hub-style frameless chrome wiring (L'Atelier PC Command launcher pattern).
- * Requires pywebview js_api from WindowChromeMixin:
+ * Frameless window chrome wiring. Uses the window_* methods of
+ * window.pywebview.api (tauri-bridge.js):
  * window_start_drag, window_start_resize, get_window_bounds, set_window_bounds,
  * window_minimize, window_toggle_maximize, window_close.
  * Skips when ?embed=1 / body.pcd-embed.

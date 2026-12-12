@@ -3,9 +3,7 @@
  * Copyright (C) 2026 Mr-Aurevo-X
  * Author: Mr-Aurevo-X · https://github.com/Mr-Aurevo-X
  */
-/* Filament Void Glow — frameless chrome for vitrine tools (tb-min).
- * Replaces legacy launcher pcd-nav look. App-local; not Accueil/dashboard.
- */
+/* Frameless window chrome: title bar, window buttons, resize edges. */
 
 :root {
   --hub-titlebar-h: 44px;

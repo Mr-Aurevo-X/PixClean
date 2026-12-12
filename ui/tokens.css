@@ -3,8 +3,7 @@
  * Copyright (C) 2026 Mr-Aurevo-X
  * Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
  */
-/* L'Atelier Windows tokens - aligned with PC Command kit */
-/* Kit: vendor/pc-command-kit (synced from UI proprietaire) */
+/* Design tokens, aligned with vendor/pc-command-kit. */
 
 :root,
 [data-theme="dark"] {

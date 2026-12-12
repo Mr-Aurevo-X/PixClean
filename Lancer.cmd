@@ -3,7 +3,6 @@
 :: Author: Mr-Aurevo-X
 
 @echo off
-REM (c) 2026 Mr-Aurevo-X - PixClean - 100% local - free - updates not guaranteed
 REM Dev launcher: release exe if built, else "tauri dev" (hot reload of ui\).
 REM Legacy Python launcher: _legacy-python\Lancer-python.cmd
 cd /d "%~dp0"

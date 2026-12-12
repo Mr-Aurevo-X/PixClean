@@ -3,14 +3,8 @@
  * Copyright (C) 2026 Mr-Aurevo-X
  * Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
  */
-/**
- * PixClean — UI (proprietary)
- * © 2026 Mr-Aurevo-X · PixClean · 100% local · free · updates not guaranteed
- * All rights reserved. Do not strip copyright notices.
- */
 (() => {
   "use strict";
-  // © 2026 Mr-Aurevo-X · PixClean · 100% local · free · updates not guaranteed
 
   const SUITE_I18N = {
     fr: {

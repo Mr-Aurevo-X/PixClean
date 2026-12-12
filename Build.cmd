@@ -3,7 +3,6 @@
 :: Author: Mr-Aurevo-X
 
 @echo off
-REM (c) 2026 Mr-Aurevo-X - PixClean - 100% local - free - updates not guaranteed
 REM Tauri v2 build -> src-tauri\target\release\bundle\nsis\PixClean_<ver>_x64-setup.exe
 REM Legacy Python/PyInstaller build: _legacy-python\Build-python.cmd
 cd /d "%~dp0"
