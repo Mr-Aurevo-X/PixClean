@@ -208,7 +208,7 @@ fn get_version(app: tauri::AppHandle) -> Json {
 }
 
 #[tauri::command]
-fn get_about_local_paths() -> Json {
+fn get_about_local_paths(app: tauri::AppHandle) -> Json {
     let mut paths = Vec::new();
     if let Some(dir) = std::env::current_exe()
         .ok()
@@ -239,6 +239,27 @@ fn get_about_local_paths() -> Json {
         "hint": "user-settings.json partagé (checkGithubUpdates) — à garder si d’autres apps restent.",
         "hintEn": "Shared user-settings.json (checkGithubUpdates) — keep if other apps remain.",
     }));
+    if let Ok(dir) = app.path().app_local_data_dir() {
+        paths.push(json!({
+            "id": "webview",
+            "label": "Cache du moteur WebView2",
+            "labelEn": "WebView2 engine cache",
+            "path": dir.to_string_lossy(),
+            "hint": "Recréé au prochain lancement — peut être supprimé après la désinstallation.",
+            "hintEn": "Recreated at next start — can be deleted after uninstalling.",
+        }));
+    }
+    let legacy = suite_dir().join("PixClean-tmp");
+    if legacy.is_dir() {
+        paths.push(json!({
+            "id": "legacy-tmp",
+            "label": "Ancien dossier temporaire (version 2.0.2 et antérieures)",
+            "labelEn": "Old temporary folder (version 2.0.2 and older)",
+            "path": legacy.to_string_lossy(),
+            "hint": "Copies d'images déposées dans les anciennes versions — peut être supprimé.",
+            "hintEn": "Copies of images dropped in old versions — can be deleted.",
+        }));
+    }
     json!({ "ok": true, "paths": paths })
 }
 
