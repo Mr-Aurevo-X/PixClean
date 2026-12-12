@@ -1,15 +1,14 @@
 Legal notice — PixClean
+
 Product: PixClean
-Publisher: Mr-Aurevo-X
-Copyright © 2026 Mr-Aurevo-X. All rights reserved.
+Publisher: Mr-Aurevo-X — https://mr-aurevo-x.github.io
+Copyright (C) 2026 Mr-Aurevo-X
 
-“PixClean” means this showcase app. “Mr-Aurevo-X” means the publisher.
+PixClean is free software under GPL-3.0-or-later (GNU General Public License, version 3 or later). The full license text is in the LICENSE file installed with the app.
 
-Each window may show: “© 2026 Mr-Aurevo-X”. Full legal text lives in About.
+Source code: https://github.com/Mr-Aurevo-X/PixClean
+Code and release hosting: GitHub (Microsoft)
 
-Contact / repository: https://github.com/Mr-Aurevo-X/PixClean
-Release hosting: GitHub (Microsoft)
+Provided as is, without warranty of any kind. No automatic updates, no commitment to future versions.
 
-Software is free for non-commercial use (LICENSE), with no automatic updates and no commitment to future versions.
-
-Optional support (click leaves the app): Discord, crypto tips.
+Optional support (a click leaves the app or copies an address): Discord, crypto tips. Donations are voluntary and are not a license fee.

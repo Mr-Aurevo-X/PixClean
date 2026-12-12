@@ -42,14 +42,15 @@
     "license": "GPL-3.0-or-later",
     "licenseFile": "../LICENSE",
     "homepage": "https://github.com/Mr-Aurevo-X/PixClean",
-    "shortDescription": "PixClean — nettoyeur EXIF · GPS · XMP",
+    "shortDescription": "Local image metadata cleaner (EXIF, GPS, XMP)",
     "resources": {
       "../LICENSE": "legal/LICENSE",
       "../LICENSE.fr.md": "legal/LICENSE.fr.md",
       "../NOTICE": "legal/NOTICE",
       "../TRADEMARK.md": "legal/TRADEMARK.md",
       "../PRIVACY.md": "legal/PRIVACY.md",
-      "../TERMS.md": "legal/TERMS.md"
+      "../TERMS.md": "legal/TERMS.md",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
     },
     "windows": {
       "nsis": {

@@ -1,41 +1,28 @@
-# Conditions générales d’utilisation — PixClean
+Conditions d'utilisation — PixClean
 
-Éditeur : Mr-Aurevo-X  
-Produit : PixClean  
-Copyright (c) 2026 Mr-Aurevo-X. Tous droits réservés.
+Éditeur : Mr-Aurevo-X · Produit : PixClean
 
-Les présentes CGU s’appliquent à **PixClean** (app vitrine Mr-Aurevo-X). Le fichier anglais `LICENSE` (PolyForm Noncommercial 1.0.0) est la licence. Ce document ajoute les règles d’usage. Ce n’est pas une seconde licence.
+Ces conditions décrivent comment PixClean est fourni. Elles ne limitent pas les droits que vous donne la licence.
 
-## 1. Licence
+1. Licence
+PixClean est un logiciel libre sous licence GNU General Public License, version 3 ou (à votre choix) toute version ultérieure (GPL-3.0-or-later, fichier LICENSE installé avec l'app). Vous pouvez l'utiliser pour tout usage, l'étudier, le modifier et le redistribuer, modifié ou non, aux conditions de cette licence.
+Code source : https://github.com/Mr-Aurevo-X/PixClean
+Versions officielles : les GitHub Releases de ce dépôt. Les versions publiées avant la 2.2.0 restent sous leur licence d'origine (PolyForm Noncommercial 1.0.0).
+Les noms « Mr-Aurevo-X » et « PixClean » et les icônes : voir TRADEMARK.md.
 
-Usage **non commercial** gratuit selon `LICENSE`. Revente, encapsulage payant, SaaS payant ou sous-licence : interdits sans accord écrit séparé.
+2. Sans garantie
+PixClean est fourni EN L'ÉTAT, SANS AUCUNE GARANTIE, dans les limites permises par la loi (articles 15 et 16 de la GPL). PixClean retire les métadonnées stockées dans le fichier ; il ne peut pas retirer ce qui est visible dans l'image elle-même (visages, panneaux, écrans, reflets). Vérifiez le résultat avant de le partager. L'image d'origine n'est jamais modifiée : PixClean écrit une nouvelle copie à côté.
+Mr-Aurevo-X n'est pas responsable des versions modifiées distribuées par d'autres.
 
-Binaires officiels : GitHub Releases `Mr-Aurevo-X/PixClean`.
+3. Aucune mise à jour garantie
+Aucune obligation de publier de nouvelles versions. Pas de mise à jour automatique : si la vérification facultative trouve une version plus récente, l'app propose seulement d'ouvrir la page de la release. Vous installez vous-même la nouvelle version.
+Windows peut avertir que l'app est inconnue : les versions officielles ne sont pas signées. C'est un avertissement de réputation SmartScreen, pas un verdict antivirus. Chaque release publie le SHA-256 de ses fichiers.
 
-Conserver les mentions de copyright. Ne pas retirer les textes À propos / légaux.
+4. Dons
+Les dons sont volontaires. Ce n'est pas un prix de licence : un don n'achète ni support, ni mise à jour, ni aucun droit. Aucun remboursement possible : une transaction crypto est irréversible. Vérifiez l'adresse ET le réseau avant d'envoyer. Copiez les adresses depuis l'app ou la page officielle https://github.com/Mr-Aurevo-X#user-content-support, jamais depuis une capture d'écran.
 
-## 2. Aucune mise à jour garantie
+5. Issues et contributions
+Les issues sont bienvenues (bugs, idées). Les pull requests ne sont pas acceptées. N'attachez jamais une vraie photo à une issue. Failles de sécurité : signalement privé, voir SECURITY.md.
 
-Le logiciel est livré comme un ensemble **autonome et fonctionnel**. L’éditeur n’a **aucune obligation** de fournir des versions futures. Pas de mise à jour automatique in-app : l’app peut afficher une notification si GitHub Latest est plus récent, avec un lien navigateur. Une nouvelle version se prend manuellement.
-
-## 3. Tel quel / tel que disponible
-
-LE LOGICIEL EST FOURNI **TEL QUEL** ET **TEL QUE DISPONIBLE**, SANS GARANTIE D’AUCUNE SORTE.
-
-Vous assumez **100%** du risque lié à l’exécution et à la configuration. Mr-Aurevo-X n’est pas responsable des forks tiers altérés.
-
-## 4. Responsabilité utilisateur
-
-Utilisez l’app conformément à son objet (PixClean). Les actions réseau éventuelles sont décrites dans la politique de confidentialité.
-
-## 5. Soutien optionnel
-
-Liens Discord et dons crypto : **volontaires**. Un don n’achète ni support ni mises à jour. Un clic quitte l’app locale.
-
-## 6. Inner-source fermé
-
-Les dépôts publics sont des **distributions en lecture seule**. Pas de PRs / issues externes acceptées.
-
-## 7. Droit applicable
-
-Droit français. Litiges : tribunaux du domicile de l’éditeur, sous réserve des règles impératives de protection du consommateur.
+6. Droit applicable
+Droit français, sous réserve des règles impératives de protection des consommateurs de votre pays.
