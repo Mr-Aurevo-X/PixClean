@@ -92,6 +92,7 @@
       btnStripHere: "Nettoyer / retirer toutes les métadonnées",
       loadingMeta: "Lecture des métadonnées…",
       editedOk: "Enregistré → {name}",
+      editedXmpGps: "Attention : le bloc XMP contient encore une position GPS. Utilisez « Nettoyer » pour la retirer.",
       editError: "Échec de l'enregistrement : {err}",
       disclaimer: "Une copie nettoyée *_clean est enregistrée à côté de l'original, qui n'est jamais modifié. L'image n'est pas ré-encodée : aucune perte de qualité (le profil couleur et l'orientation sont conservés).",
       badgeExif: "EXIF",
@@ -189,6 +190,7 @@
       btnStripHere: "Clean / remove all metadata",
       loadingMeta: "Reading metadata…",
       editedOk: "Saved → {name}",
+      editedXmpGps: "Warning: the XMP block still holds a GPS location. Use \"Clean\" to remove it.",
       editError: "Save failed: {err}",
       disclaimer: "A cleaned *_clean copy is saved next to the original, which is never modified. The image is not re-encoded: no quality loss (color profile and orientation are kept).",
       badgeExif: "EXIF",
@@ -537,8 +539,10 @@
     try {
       const res = await api.save_with_edits(activePath, edits);
       if (res && res.ok) {
-        $("metaStatus").textContent = fmt("editedOk", { name: res.outName });
-        setStatus(fmt("editedOk", { name: res.outName }));
+        let msg = fmt("editedOk", { name: res.outName });
+        if (res.xmpGps) msg += " " + t("editedXmpGps");
+        $("metaStatus").textContent = msg;
+        setStatus(msg);
         const folderBtn = $("metaFolder");
         folderBtn.hidden = false;
         folderBtn.onclick = async () => {

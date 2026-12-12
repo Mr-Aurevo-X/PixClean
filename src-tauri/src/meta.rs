@@ -942,6 +942,11 @@ fn ascii(tag: Tag, v: &str) -> Field {
     }
 }
 
+/// True if an XMP packet holds GPS coordinates (exif:GPSLatitude, …).
+fn xmp_has_gps(xmp: Option<&str>) -> bool {
+    xmp.is_some_and(|x| x.contains("GPSLatitude") || x.contains("GPSLongitude"))
+}
+
 pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
     let l = load(path)?;
     let artist = s(&edits.artist);
@@ -1048,6 +1053,8 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
         "sizeText": human_size(size),
         "gpsSet": gps.is_some(),
         "gpsCleared": gps.is_none(),
+        // The XMP block is copied as it is: it may still hold a location.
+        "xmpGps": xmp_has_gps(l.raw.xmp.as_deref()),
     }))
 }
 
