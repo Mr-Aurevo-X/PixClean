@@ -655,6 +655,10 @@ pub fn read_meta(fmt: Fmt, d: &[u8]) -> Result<RawMeta, String> {
 
 /// Remove every metadata block. `exif` (usually an Orientation-only TIFF)
 /// is written back when given.
+///
+/// Only the container is rebuilt: the compressed image data is copied byte
+/// for byte, never decoded and encoded again. The pixels travel untouched,
+/// only their luggage is left behind, so a cleaned copy loses no quality.
 pub fn strip(fmt: Fmt, d: &[u8], exif: Option<&[u8]>) -> Result<Vec<u8>, String> {
     match fmt {
         Fmt::Jpeg => jpeg_rebuild(d, &jpeg_keep_on_strip, exif, false),
