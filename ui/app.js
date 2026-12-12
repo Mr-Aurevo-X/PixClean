@@ -51,6 +51,7 @@
       aboutHintOn: "Quand activé : un appel API GitHub au démarrage (lecture seule, pas de téléchargement).",
       aboutHintOff: "Désactivé : aucune requête GitHub. 100% local hors actions utilisateur.",
       aboutVersion: "Version {ver}",
+      aboutCraftedBy: "façonné par Mr-Aurevo-X",
       aboutLegalTerms: "CGU",
       aboutLegalPrivacy: "Confidentialité",
       aboutLegalMentions: "Mentions",
@@ -162,6 +163,7 @@
       aboutHintOn: "When on: one GitHub API call at startup (read-only, no download).",
       aboutHintOff: "Off: no GitHub requests. 100% local except user actions.",
       aboutVersion: "Version {ver}",
+      aboutCraftedBy: "crafted by Mr-Aurevo-X",
       aboutLegalTerms: "Terms",
       aboutLegalPrivacy: "Privacy",
       aboutLegalMentions: "Legal notice",
@@ -942,6 +944,14 @@
     const d = $("aboutDialog"); if (d && d.showModal) d.showModal();
   });
   $("btnCopyRepo")?.addEventListener("click", (ev) => { ev.preventDefault(); copyAboutRepo(); });
+  const aboutTitle = document.querySelector("#aboutDialog h3");
+  let aboutTitleClicks = 0;
+  aboutTitle?.addEventListener("click", () => {
+    aboutTitleClicks += 1;
+    if (aboutTitleClicks < 5) return;
+    aboutTitleClicks = 0;
+    aboutTitle.textContent = `${t("aboutTitle")} · ${t("aboutCraftedBy")}`;
+  });
   $("aboutRepoUrl")?.addEventListener("focus", (ev) => { try { ev.target.select(); } catch (_) {} });
   $("btnAdd").addEventListener("click", pickImages);
   $("btnStripAll").addEventListener("click", stripAll);
