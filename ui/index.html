@@ -42,10 +42,10 @@
     </div>
     <div class="nav-spacer pywebview-drag-region" aria-hidden="true"></div>
     <div class="nav-right">
-      <div class="win-controls" role="group" aria-label="Fenêtre">
-        <button type="button" class="win-btn" id="winMin" title="Réduire" aria-label="Réduire">min</button>
-        <button type="button" class="win-btn" id="winMax" title="Agrandir" aria-label="Agrandir">max</button>
-        <button type="button" class="win-btn win-close" id="winClose" title="Fermer" aria-label="Fermer">close</button>
+      <div class="win-controls" role="group" aria-label="Fenêtre" data-i18n-aria="winGroup">
+        <button type="button" class="win-btn" id="winMin" title="Réduire" aria-label="Réduire" data-i18n-title="winMinTitle" data-i18n-aria="winMinTitle">min</button>
+        <button type="button" class="win-btn" id="winMax" title="Agrandir" aria-label="Agrandir" data-i18n-title="winMaxTitle" data-i18n-aria="winMaxTitle">max</button>
+        <button type="button" class="win-btn win-close" id="winClose" title="Fermer" aria-label="Fermer" data-i18n-title="winCloseTitle" data-i18n-aria="winCloseTitle">close</button>
       </div>
     </div>
   </header>
@@ -84,12 +84,12 @@
             <p class="privacy-note" id="privacyNote" data-i18n="privacy">
         Détail légal, chemins locaux et options réseau : À propos.
       </p>
-      <p class="copyright" data-i18n="copyright">Copyright © 2026 Mr-Aurevo-X — tous droits réservés</p>
-      <div class="hub-support" aria-label="Soutien optionnel">
+      <p class="copyright" data-i18n="copyright">Copyright (C) 2026 Mr-Aurevo-X — logiciel libre, GPL-3.0-or-later</p>
+      <div class="hub-support" aria-label="Soutien facultatif" data-i18n-aria="supportAria">
         <p class="hub-support-note" data-i18n="supportNote">Si le boulot te plaît, un café — sinon profite.</p>
         <div class="hub-support-links">
           <button type="button" class="hub-support-btn" data-support="discord" title="Discord">Discord</button>
-            <button type="button" class="hub-support-btn" data-support="crypto" data-i18n="supportCrypto" title="Dons crypto">Dons crypto</button>
+            <button type="button" class="hub-support-btn" data-support="crypto" data-i18n="supportCrypto" data-i18n-title="supportCrypto" title="Dons crypto">Dons crypto</button>
         </div>
       </div>
       <button type="button" class="btn about-btn" id="btnAbout" data-i18n="btnAbout">À propos</button>
@@ -113,7 +113,7 @@
       </div>
 
       <section class="dropzone" id="dropzone" tabindex="0" role="button"
-               aria-label="Ajouter des images">
+               aria-label="Ajouter des images" data-i18n-aria="dropAria">
         <svg width="46" height="46" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 16V4m0 0L7 9m5-5l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -139,7 +139,7 @@
             <h3 id="metaName">—</h3>
             <p class="meta-sub" id="metaFmt"></p>
           </div>
-          <button type="button" class="icon-btn" id="metaClose" title="Fermer l'aperçu" aria-label="Fermer l'aperçu">×</button>
+          <button type="button" class="icon-btn" id="metaClose" title="Fermer l'aperçu" aria-label="Fermer l'aperçu" data-i18n-title="metaCloseTitle" data-i18n-aria="metaCloseTitle">×</button>
         </header>
 
         <div class="meta-cols">
@@ -156,15 +156,15 @@
             <form class="meta-form" id="metaForm" onsubmit="return false">
               <label class="fld" data-i18n-title="fArtistHint" title="Personne créditée comme auteur de l'image.">
                 <span data-i18n="fArtist">Auteur / Artiste</span>
-                <input type="text" id="fArtist" autocomplete="off" placeholder="Jean Dupont" />
+                <input type="text" id="fArtist" autocomplete="off" placeholder="Jean Dupont" data-i18n-placeholder="phArtist" />
               </label>
               <label class="fld" data-i18n-title="fCopyrightHint" title="Mention de droits d'auteur.">
                 <span data-i18n="fCopyright">Copyright</span>
-                <input type="text" id="fCopyright" autocomplete="off" placeholder="© 2026 Jean Dupont" />
+                <input type="text" id="fCopyright" autocomplete="off" placeholder="© 2026 Jean Dupont" data-i18n-placeholder="phCopyright" />
               </label>
               <label class="fld" data-i18n-title="fDescriptionHint" title="Légende ou description de l'image.">
                 <span data-i18n="fDescription">Description</span>
-                <input type="text" id="fDescription" autocomplete="off" placeholder="Coucher de soleil à Paris" />
+                <input type="text" id="fDescription" autocomplete="off" placeholder="Coucher de soleil à Paris" data-i18n-placeholder="phDescription" />
               </label>
               <label class="fld" data-i18n-title="fSoftwareHint" title="Appareil ou logiciel ayant produit l'image.">
                 <span data-i18n="fSoftware">Logiciel</span>
@@ -187,7 +187,7 @@
               <label class="check"><input type="checkbox" id="fClearGps" />
                 <span data-i18n="fClearGps">Supprimer les coordonnées GPS</span></label>
             </form>
-            <p class="meta-note" data-i18n="editNote">« Enregistrer » crée une copie *_edited (l'original reste intact). « Nettoyer » supprime toutes les métadonnées (*_clean).</p>
+            <p class="meta-note" data-i18n="editNote">« Enregistrer avec ces métadonnées » crée une copie *_edited (l'original reste intact). « Nettoyer » retire toutes les métadonnées (*_clean).</p>
           </section>
         </div>
 
@@ -217,8 +217,8 @@
         <li data-i18n="legalFree">100% gratuit</li>
         <li data-i18n="legalLocal">100% sans télémétrie — seule connexion : vérif. versions</li>
       </ul>
-      <p class="copyright" data-i18n="copyright">Copyright © 2026 Mr-Aurevo-X — tous droits réservés</p>
-      <p class="about-note" data-i18n="aboutRights">Redistribution, reverse engineering ou suppression du copyright interdits sans accord écrit.</p>
+      <p class="copyright" data-i18n="copyright">Copyright (C) 2026 Mr-Aurevo-X — logiciel libre, GPL-3.0-or-later</p>
+      <p class="about-note" data-i18n="aboutRights">Logiciel libre : vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer selon la licence GPL-3.0-or-later. Fourni en l'état, sans aucune garantie.</p>
       <p class="about-version" id="aboutVersion" data-i18n-prefix="aboutVersion">Version —</p>
       <label class="about-toggle">
         <input type="checkbox" id="chkGithubUpdates" checked />
@@ -226,25 +226,25 @@
       </label>
       <p class="about-note" id="aboutUpdateHint" data-i18n="aboutHintOn">Quand activé : un appel API GitHub au démarrage (lecture seule, pas de téléchargement).</p>
 
-      <div class="about-repo" aria-label="Dépôt GitHub">
-        <label class="about-repo-label" for="aboutRepoUrl" data-i18n="aboutRepoLabel">Repo GitHub (releases)</label>
+      <div class="about-repo" aria-label="Dépôt GitHub" data-i18n-aria="aboutRepoAria">
+        <label class="about-repo-label" for="aboutRepoUrl" data-i18n="aboutRepoLabel">Code source et versions (GitHub)</label>
         <div class="about-repo-row">
           <input type="text" id="aboutRepoUrl" class="about-repo-input" readonly
             value="https://github.com/Mr-Aurevo-X/PixClean" spellcheck="false" />
-          <button type="button" class="btn accent" id="btnCopyRepo" data-i18n="btnCopyRepo" title="Copier l’URL">Copier</button>
+          <button type="button" class="btn accent" id="btnCopyRepo" data-i18n="btnCopyRepo" data-i18n-title="btnCopyRepoTitle" title="Copier le lien">Copier</button>
         </div>
         <p class="about-note" id="aboutCopyHint" hidden data-i18n="aboutCopied">Lien copié.</p>
       </div>
 
 
-      <div class="about-paths" id="aboutPaths" aria-label="Chemins locaux">
+      <div class="about-paths" id="aboutPaths" aria-label="Chemins locaux" data-i18n-aria="aboutPathsAria">
         <p class="about-repo-label" data-i18n="aboutPathsTitle">Chemins locaux (désinstall / ménage)</p>
         <p class="about-note" data-i18n="aboutPathsIntro">Identifie clairement quoi supprimer. Les préférences partagées Mr-Aurevo-X restent si d’autres apps les utilisent.</p>
         <div class="about-paths-list" id="aboutPathsList"></div>
         <p class="about-note" id="aboutPathCopyHint" hidden data-i18n="aboutPathCopied">Chemin copié.</p>
       </div>
 
-      <div class="about-legal-links" role="group" aria-label="Documents légaux">
+      <div class="about-legal-links" role="group" aria-label="Documents légaux" data-i18n-aria="legalLinksAria">
         <button type="button" class="btn ghost" data-legal="terms" data-i18n="aboutLegalTerms">CGU</button>
         <button type="button" class="btn ghost" data-legal="privacy" data-i18n="aboutLegalPrivacy">Confidentialité</button>
         <button type="button" class="btn ghost" data-legal="mentions" data-i18n="aboutLegalMentions">Mentions</button>

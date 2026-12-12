@@ -11,7 +11,8 @@
   "scripts": {
     "desktop": "tauri dev",
     "build": "tauri build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "node --test tests/i18n.test.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0"

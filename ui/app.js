@@ -15,7 +15,7 @@
   const SUITE_I18N = {
     fr: {
       tagline: "Nettoyeur EXIF · GPS · XMP",
-      copyright: "Copyright © 2026 Mr-Aurevo-X — tous droits réservés",
+      copyright: "Copyright (C) 2026 Mr-Aurevo-X — logiciel libre, GPL-3.0-or-later",
       title: "PixClean",
       subtitle: "Retirez EXIF, GPS et XMP — 100% local",
       featuresTitle: "Fonctions",
@@ -24,14 +24,30 @@
       legalFree: "100% gratuit",
       legalLocal:
         "100% sans télémétrie — seule connexion : vérif. versions",
-      legalUpdates:
-        "100% sans télémétrie — seule connexion : vérif. versions",
       privacy: "Détail légal, chemins locaux et options réseau : À propos.",
       aboutTitle: "À propos — PixClean",
       aboutBody: "Nettoyeur et éditeur de métadonnées d'images Mr-Aurevo-X. 100% gratuit, 100% local. Affiche, édite (auteur, copyright, GPS…) ou supprime EXIF, GPS, XMP et commentaires. Mise à jour non garantie.",
-      aboutRights: "Redistribution, reverse engineering ou suppression du copyright interdits sans accord écrit.",
+      aboutRights: "Logiciel libre : vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer selon la licence GPL-3.0-or-later. Fourni en l'état, sans aucune garantie.",
       btnAbout: "À propos",
-      aboutRepoLabel: "Repo GitHub (releases)",
+      aboutRepoLabel: "Code source et versions (GitHub)",
+      aboutRepoAria: "Dépôt GitHub",
+      btnCopyRepoTitle: "Copier le lien",
+      supportCrypto: "Dons crypto",
+      supportAria: "Soutien facultatif",
+      winGroup: "Fenêtre",
+      winMinTitle: "Réduire",
+      winMaxTitle: "Agrandir",
+      winCloseTitle: "Fermer",
+      dropAria: "Ajouter des images",
+      metaCloseTitle: "Fermer l'aperçu",
+      removeTitle: "Retirer de la liste",
+      aboutPathsAria: "Chemins locaux",
+      legalLinksAria: "Documents légaux",
+      legalLoadError: "Impossible de charger {file}.",
+      phArtist: "Jean Dupont",
+      phCopyright: "© 2026 Jean Dupont",
+      phDescription: "Coucher de soleil à Paris",
+      sizeUnits: "o,Ko,Mo,Go",
       btnCopyRepo: "Copier",
       aboutCopied: "Lien copié.",
 
@@ -113,7 +129,7 @@
     },
     en: {
       tagline: "EXIF · GPS · XMP cleaner",
-      copyright: "Copyright © 2026 Mr-Aurevo-X — all rights reserved",
+      copyright: "Copyright (C) 2026 Mr-Aurevo-X — free software, GPL-3.0-or-later",
       title: "PixClean",
       subtitle: "Strip EXIF, GPS and XMP — 100% local",
       featuresTitle: "Features",
@@ -122,14 +138,30 @@
       legalFree: "100% free",
       legalLocal:
         "100% no telemetry — only network: version check",
-      legalUpdates:
-        "100% no telemetry — only network: version check",
       privacy: "Legal details, local paths and network options: About.",
       aboutTitle: "About — PixClean",
       aboutBody: "Mr-Aurevo-X image metadata viewer, editor & cleaner. 100% free, 100% local. View, edit (author, copyright, GPS…) or remove EXIF, GPS, XMP and comments. Updates not guaranteed.",
-      aboutRights: "Redistribution, reverse engineering, or stripping copyright is forbidden without written consent.",
+      aboutRights: "Free software: you may use, study, change and share it under the GPL-3.0-or-later license. Provided as is, without any warranty.",
       btnAbout: "About",
-      aboutRepoLabel: "GitHub repo (releases)",
+      aboutRepoLabel: "Source code and releases (GitHub)",
+      aboutRepoAria: "GitHub repository",
+      btnCopyRepoTitle: "Copy the link",
+      supportCrypto: "Crypto tips",
+      supportAria: "Optional support",
+      winGroup: "Window",
+      winMinTitle: "Minimize",
+      winMaxTitle: "Maximize",
+      winCloseTitle: "Close",
+      dropAria: "Add images",
+      metaCloseTitle: "Close the preview",
+      removeTitle: "Remove from the list",
+      aboutPathsAria: "Local paths",
+      legalLinksAria: "Legal documents",
+      legalLoadError: "Could not load {file}.",
+      phArtist: "Jane Doe",
+      phCopyright: "© 2026 Jane Doe",
+      phDescription: "Sunset in Paris",
+      sizeUnits: "B,KB,MB,GB",
       btnCopyRepo: "Copy",
       aboutCopied: "Link copied.",
 
@@ -220,6 +252,18 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  const en = () => suiteLang === "en";
+
+  function humanSize(n) {
+    const units = t("sizeUnits").split(",");
+    let size = Number(n) || 0;
+    let i = 0;
+    while (size >= 1024 && i < units.length - 1) { size /= 1024; i += 1; }
+    const num = i === 0 ? String(size) : size.toFixed(1);
+    return `${en() ? num : num.replace(".", ",")} ${units[i]}`;
+  }
+  const sizeLine = (it) =>
+    `${it.format || "?"} · ${it.width}×${it.height} ${t("dimUnit")} · ${humanSize(it.sizeBytes)}`;
   const setStatus = (m) => {
     const node = $("status");
     if (!node) return;
@@ -279,22 +323,22 @@
         : t("metaNone");
 
       card.innerHTML =
-        `<div class="thumb"><img src="${it.thumb}" alt="" loading="lazy" /></div>` +
+        `<div class="thumb"><img src="${escapeHtml(it.thumb)}" alt="" loading="lazy" /></div>` +
         `<div class="card-body">` +
-          `<div class="card-name" title="${it.name}">${it.name}</div>` +
-          `<div class="card-meta">${it.format || "?"} · ${it.width}×${it.height} ${t("dimUnit")} · ${it.sizeText || ""}</div>` +
+          `<div class="card-name" title="${escapeHtml(it.name)}">${escapeHtml(it.name)}</div>` +
+          `<div class="card-meta">${escapeHtml(sizeLine(it))}</div>` +
           `<div class="tags">${tags.join("")}</div>` +
           `<div class="meta-line">${metaLine}</div>` +
           (it.cleaned
-            ? `<div class="clean-line">${it.cleanNote || ""}</div>`
+            ? `<div class="clean-line">${escapeHtml(cleanNote(it))}</div>`
             : "") +
         `</div>` +
         `<div class="card-actions">` +
-          `<button type="button" class="btn ghost small" data-detail="${it.path}">${t("btnDetail")}</button>` +
+          `<button type="button" class="btn ghost small" data-detail="${escapeHtml(it.path)}">${t("btnDetail")}</button>` +
           (it.cleaned
-            ? `<button type="button" class="btn small" data-folder="${it.outPath || ""}">${t("btnFolder")}</button>`
-            : `<button type="button" class="btn accent small" data-clean="${it.path}">${t("btnClean")}</button>`) +
-          `<button type="button" class="icon-btn" data-remove="${it.path}" title="×">×</button>` +
+            ? `<button type="button" class="btn small" data-folder="${escapeHtml(it.outPath || "")}">${t("btnFolder")}</button>`
+            : `<button type="button" class="btn accent small" data-clean="${escapeHtml(it.path)}">${t("btnClean")}</button>`) +
+          `<button type="button" class="icon-btn" data-remove="${escapeHtml(it.path)}" title="${escapeHtml(t("removeTitle"))}" aria-label="${escapeHtml(t("removeTitle"))}">×</button>` +
         `</div>`;
       wrap.appendChild(card);
     });
@@ -397,10 +441,12 @@
     if (!it) return;
     it.cleaned = true;
     it.outPath = res.outPath;
-    it.cleanNote = (res.beforeMeta > 0)
-      ? fmt("cleanedOk", { name: res.outName })
-      : fmt("cleanedNone", { name: res.outName });
+    it.outName = res.outName;
+    it.hadMeta = res.beforeMeta > 0;
   }
+
+  const cleanNote = (it) =>
+    fmt(it.hadMeta ? "cleanedOk" : "cleanedNone", { name: it.outName || "" });
 
   async function stripOne(path) {
     const api = await apiReady();
@@ -446,7 +492,11 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
+  let shownGroups = null;
+
   function renderGroups(groups) {
+    shownGroups = groups || null;
+    const pick = (o, k) => (en() && o[k + "En"] != null ? o[k + "En"] : o[k]);
     const wrap = $("metaGroups");
     wrap.innerHTML = "";
     (groups || []).forEach((g) => {
@@ -455,14 +505,14 @@
       const rows = (g.entries || [])
         .map((e) =>
           `<div class="meta-entry">` +
-            `<div class="me-label">${escapeHtml(e.label || e.key)}</div>` +
-            (e.hint ? `<div class="me-hint">${escapeHtml(e.hint)}</div>` : "") +
-            `<div class="me-value" title="${escapeHtml(e.value)}">${escapeHtml(e.value)}</div>` +
+            `<div class="me-label">${escapeHtml(pick(e, "label") || e.key)}</div>` +
+            (e.hint ? `<div class="me-hint">${escapeHtml(pick(e, "hint"))}</div>` : "") +
+            `<div class="me-value" title="${escapeHtml(pick(e, "value"))}">${escapeHtml(pick(e, "value"))}</div>` +
           `</div>`)
         .join("");
       block.innerHTML =
-        `<div class="meta-group-title">${escapeHtml(g.title)}</div>` +
-        (g.desc ? `<div class="meta-group-desc">${escapeHtml(g.desc)}</div>` : "") +
+        `<div class="meta-group-title">${escapeHtml(pick(g, "title"))}</div>` +
+        (g.desc ? `<div class="meta-group-desc">${escapeHtml(pick(g, "desc"))}</div>` : "") +
         `<div class="meta-entries">${rows}</div>`;
       wrap.appendChild(block);
     });
@@ -488,10 +538,11 @@
     const panel = $("detailPanel");
     if (panel) panel.hidden = false;
     $("metaName").textContent = it.name || "";
-    $("metaFmt").textContent = `${it.format || "?"} · ${it.width}×${it.height} ${t("dimUnit")} · ${it.sizeText || ""}`;
+    $("metaFmt").textContent = sizeLine(it);
     $("metaThumb").src = it.thumb || "";
     $("metaStatus").textContent = t("loadingMeta");
     $("metaGroups").innerHTML = "";
+    shownGroups = null;
     $("metaEmpty").hidden = true;
     $("metaFolder").hidden = true;
     fillForm(null);
@@ -564,7 +615,7 @@
     await stripOne(activePath);
     const it = items.get(activePath);
     if (it && it.cleaned) {
-      $("metaStatus").textContent = it.cleanNote || "";
+      $("metaStatus").textContent = cleanNote(it);
       const folderBtn = $("metaFolder");
       folderBtn.hidden = !it.outPath;
       if (it.outPath) {
@@ -762,6 +813,9 @@
     if (typeof refreshChromeLabels === "function") refreshChromeLabels();
     try {
       if (typeof renderCards === "function") renderCards();
+      if (shownGroups) renderGroups(shownGroups);
+      const it = activePath && items.get(activePath);
+      if (it) $("metaFmt").textContent = sizeLine(it);
       if (typeof setStatus === "function" && typeof t === "function") setStatus(t("ready"));
     } catch (_) {}
     try {
@@ -831,7 +885,7 @@
         const file = `${kind}.${lang}.md`;
         try {
           const res = await fetch(`legal/${file}`, { cache: "no-store" });
-          body.textContent = res.ok ? await res.text() : `Impossible de charger ${file}`;
+          body.textContent = res.ok ? await res.text() : t("legalLoadError").replace("{file}", file);
           body.hidden = false;
         } catch (err) {
           body.textContent = String(err);
