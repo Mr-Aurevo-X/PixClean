@@ -77,7 +77,10 @@ fn group_fallback(group: &str) -> (&'static str, &'static str) {
             "Information de profil colorimétrique.",
             "Colour profile information.",
         ),
-        _ => ("Métadonnée intégrée au fichier.", "Metadata stored in the file."),
+        _ => (
+            "Métadonnée intégrée au fichier.",
+            "Metadata stored in the file.",
+        ),
     }
 }
 
