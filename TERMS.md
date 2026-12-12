@@ -53,4 +53,4 @@ Issues are welcome (bugs, ideas). Pull requests are not accepted. Security probl
 
 ## 6. Governing law
 
-French law, subject to the mandatory consumer protection rules of your country.
+Belgian law, subject to the mandatory consumer protection rules of your country.
