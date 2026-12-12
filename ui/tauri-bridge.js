@@ -106,7 +106,12 @@
     window_toggle_maximize: () => safe(() => win().toggleMaximize()),
     window_close: () => safe(() => win().close()),
     window_start_drag: () => safe(() => win().startDragging()),
-    window_start_resize: (edge) => safe(() => win().startResizeDragging(EDGE[edge] || "East")),
+    // A maximised window is not resized by its edges (they are hidden then).
+    window_start_resize: (edge) =>
+      safe(async () => {
+        if (await win().isMaximized()) return;
+        await win().startResizeDragging(EDGE[edge] || "East");
+      }),
     // No pointer-driven SetWindowPos here: returning ok:false makes
     // hub-chrome.js fall back to native resize dragging.
     get_window_bounds: async () => ({ ok: false }),
