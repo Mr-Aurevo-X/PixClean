@@ -764,6 +764,9 @@
       await refreshAboutLocalPaths(api);
       await refreshAboutVersion(api);
     } catch (_) {}
+    const legalBody = document.getElementById("aboutLegalBody");
+    const openDoc = legalBody && !legalBody.hidden && legalBody.dataset.kind;
+    if (openDoc) document.querySelector(`[data-legal="${openDoc}"]`)?.click();
   }
 
   async function refreshAboutVersion(api) {
@@ -825,6 +828,7 @@
         if (!kind || !body) return;
         const lang = (typeof suiteLang === "string" && suiteLang === "en") ? "en" : "fr";
         const file = `${kind}.${lang}.md`;
+        body.dataset.kind = kind;
         try {
           const res = await fetch(`legal/${file}`, { cache: "no-store" });
           body.textContent = res.ok ? await res.text() : t("legalLoadError").replace("{file}", file);
