@@ -1,84 +1,104 @@
 # PixClean
 
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+A local image metadata cleaner for Windows: see what a JPEG, PNG or WebP file says about you (camera, date, GPS location, author…), edit it, or strip it all without re-encoding the picture.
 
-**EXIF · GPS · XMP metadata stripper for Windows: 100% local, 100% free, no re-encoding.**
-
-No telemetry. Updates are best-effort and not guaranteed.
-
----
-
-## Screenshot
+[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/PixClean?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/PixClean/releases/latest)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
+![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
 ![PixClean](docs/screenshots/ui.png)
 
-## Download
-
-**[➜ Latest release (PixClean_x.y.z_x64-setup.exe)](https://github.com/Mr-Aurevo-X/PixClean/releases/latest)**
-
-Download the `PixClean_<version>_x64-setup.exe` installer and run it (per-user install, no admin rights). To uninstall, use Windows Settings › Apps.
-
-Windows may flag the app as potentially unsafe: the binaries are not Authenticode-signed (no paid publisher certificate). That is a SmartScreen reputation warning, not an antivirus verdict.
-
----
-
 ## Features
 
-- **Drag & drop** JPEG · PNG · WebP images, or use the **Add** button.
-- **Detection** of EXIF, GPS, XMP, IPTC and comment metadata.
-- **"Metadata present" panel**: when an image is selected, every field is listed with a plain-language name, a short explanation ("GPS = location", "Artist = author"…) and its current value. Images with no metadata show an explicit empty state.
-- **Add / edit**: an always-visible form to add or change Author, Copyright, Description, Software, Capture date and GPS coordinates, even on a bare image. **Save with this metadata** writes a `name_edited.ext` copy.
-- **Lossless cleaning**: strips EXIF, GPS, XMP, IPTC, comments and private blocks **without re-encoding** the image (identical pixels; color profile and orientation kept) and saves a `name_clean.ext` copy next to the original. **The original is never modified.**
-- Thumbnail preview, file size, dimensions, format. French / English interface.
+- Add JPEG, PNG and WebP images by drag and drop or with the **Add** button; each card shows a thumbnail, the format, the size and badges for EXIF, GPS, XMP and text metadata.
+- **Metadata present**: every field is listed with a plain-language name, a one-line explanation and its value (EXIF, GPS, XMP, comments and text chunks, IPTC, ICC profile, JFIF thumbnail, data after the end of the image).
+- **Clean**: removes EXIF, GPS, XMP, IPTC, comments, text chunks, embedded thumbnails and trailing data, and writes `name_clean.ext` next to the original. The image data is copied byte for byte, never re-encoded: no quality loss. The colour profile and the orientation are kept.
+- **Edit**: add or change author, copyright, description, software, date and GPS coordinates (or remove the GPS position), saved as `name_edited.ext`.
+- **The original file is never changed or replaced**: a new copy gets `_clean`, `_edited`, then `_clean_2` and so on.
+- **Clean all** for the whole list.
+- French and English interface, chosen in the app.
+- No account, no telemetry: your images never leave your PC.
 
-100% offline (Tauri + Rust).
+PixClean removes what is stored in the file. It cannot remove what the picture itself shows (faces, street signs, screens, reflections): check before you share.
 
----
+## Download
+
+Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/PixClean/releases/latest):
+
+- **`PixClean_<version>_x64-setup.exe`**: the installer. It installs for the current user, without administrator rights, and adds a Start menu shortcut. Uninstall it from Windows Settings › Apps. To update, run the newer installer: your preferences are kept.
+
+Check the download against the SHA-256 published with the release:
+
+```powershell
+Get-FileHash .\PixClean_2.2.0_x64-setup.exe -Algorithm SHA256
+```
+
+```bash
+sha256sum PixClean_2.2.0_x64-setup.exe
+```
+
+The installer is not Authenticode-signed, so Windows SmartScreen may warn about an unknown publisher: choose "More info" › "Run anyway", or build PixClean from source. PixClean needs the Microsoft Edge WebView2 runtime, which Windows 10 and 11 normally include; the installer fetches it if it is missing.
+
+Requirements: Windows 10 or 11, 64-bit.
 
 ## Privacy
 
-- **100% local**: your images never leave your PC.
-- The only optional network call is the GitHub Releases version check, which can be turned off in **About**.
-- Free for personal, noncommercial use. See [`PRIVACY.md`](PRIVACY.md) and [`TERMS.md`](TERMS.md).
+- No telemetry, no account, no analytics. Your images, their metadata and their file names are never sent anywhere.
+- The only network request PixClean makes on its own is the optional version check: it reads the latest release from `api.github.com`. Turn it off in **About**; then PixClean makes no network request except the links you click.
+- When a newer version exists, a banner offers to open its release page. The app never downloads or installs anything by itself.
+- Everything stays on this PC: the `_clean` and `_edited` copies next to your images, your language and update-check choice in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared with other Mr-Aurevo-X apps), a skipped version in `%LOCALAPPDATA%\Mr-Aurevo-X\pixclean-settings.json`, the WebView2 cache in `%LOCALAPPDATA%\be.mraurevo.pixclean\`. **About** lists these paths.
 
----
+Details: [PRIVACY.md](PRIVACY.md).
 
-## Build (dev)
+## Build from source
 
-Requirements: Rust (stable), Node.js, WebView2 (included in Windows 11).
+PixClean is a [Tauri 2](https://tauri.app) app: a Rust backend in `src-tauri/` and an HTML/JS interface in `ui/`. You need Node.js, stable Rust (MSVC toolchain) and the WebView2 runtime.
 
-```bat
-Build.cmd
+```powershell
+npm ci
+npm test
+cd src-tauri
+cargo test
+cd ..
+npm run desktop
 ```
 
-This produces `src-tauri/target/release/bundle/nsis/PixClean_<version>_x64-setup.exe`.
-Dev run: `Lancer.cmd` (`npm run desktop`, live reload of `ui/`).
+Installer (NSIS):
 
-- UI: `ui/` (HTML/JS) plus `ui/tauri-bridge.js` (bridge to the Rust `invoke` commands).
-- Engine: `src-tauri/src/` (`containers.rs` = JPEG/PNG/WebP containers, `meta.rs` = analysis / editing).
-- Tests: `cargo test` in `src-tauri/`, then `python tests/make_fixtures.py` and `python tests/verify.py <pixclean_cli.exe> <folder>` (synthetic images, compared with the former Python engine).
-- Former Python version (pywebview + PyInstaller): `_legacy-python/`. Details: [`docs/MIGRATION-TAURI.md`](docs/MIGRATION-TAURI.md).
+```powershell
+.\Build.cmd
+```
 
----
+`Build.cmd` runs `npm run build` (`tauri build`). The installer lands in `src-tauri\target\release\bundle\nsis\`. `Lancer.cmd` starts the local release build if there is one, otherwise dev mode.
 
-## Support
+- `src-tauri/src/containers.rs` reads and rebuilds the JPEG, PNG and WebP containers; `meta.rs` analyses, cleans and edits; `tests.rs` checks them on synthetic images.
+- `src-tauri/examples/pixclean_cli.rs` is a small command-line front end used by `tests/verify.py`, which compares the results with the former Python engine on images made by `tests/make_fixtures.py` (never real photos).
+- `ui/vendor/pc-command-kit/` is a copy of the Mr-Aurevo-X UI kit; `ui/legal/` holds the legal texts shown in **About**. More: [RELEASES.md](RELEASES.md), [ISOLATION.md](ISOLATION.md).
 
-Optional tips (the app stays free):
+### Legacy Python version
 
-[![Crypto](https://img.shields.io/badge/Crypto-tips-f7931a?style=for-the-badge&logo=bitcoin&logoColor=050807&labelColor=050807)](https://github.com/Mr-Aurevo-X#user-content-support)
+Versions up to 2.0.2 were built with Python, pywebview and PyInstaller. That code is kept in `_legacy-python/` for reference only: the current build and installer do not use it. Migration notes: [docs/MIGRATION-TAURI.md](docs/MIGRATION-TAURI.md).
 
-This is a read-only public distribution: no pull requests or issues (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+## Support the project
 
----
+If PixClean is useful to you, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+
+## Security
+
+Please report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Issues are welcome (bugs, ideas); pull requests are not accepted. Never attach a real photo to an issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-PixClean is licensed under the **PolyForm Noncommercial License 1.0.0**: see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Trademarks: [`TRADEMARK.md`](TRADEMARK.md).
+PixClean is free software under the GNU General Public License, version 3 or later: GPL-3.0-or-later, see [LICENSE](LICENSE) (unofficial French summary: [LICENSE.fr.md](LICENSE.fr.md)). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); name and logo in [TRADEMARK.md](TRADEMARK.md).
 
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+Versions 2.1.1 and earlier were released under the PolyForm Noncommercial License 1.0.0 and stay under that licence.
+
+PixClean is provided as is, without warranty of any kind.
 
 ---
 
-Dreamed by **Mr-Aurevo-X**. Cursor made the dream real.
-
-[Discord](https://discord.com/users/406891052516114442) · [Crypto tips](https://github.com/Mr-Aurevo-X#user-content-support)
+https://mr-aurevo-x.github.io
