@@ -4,12 +4,12 @@ PixClean ships through the GitHub Releases of this repository:
 
 **https://github.com/Mr-Aurevo-X/PixClean/releases**
 
-Each release carries:
+Releases carry:
 
 | Asset | What it is |
 |:--|:--|
 | `PixClean_<version>_x64-setup.exe` | **Recommended.** NSIS installer: per-user install (no admin), Start-menu shortcut, uninstaller. |
-| `PixClean_<version>_x64-setup.zip` | The same installer in a zip, kept so that older PixClean versions (≤ 2.0.2), whose update check looks for a zip, are told a new version exists. |
+| `PixClean_<version>_x64-setup.zip` | Transition only, up to 2.2.0: the same installer in a zip. PixClean 2.0.2 and older only announce a new version when the release has a `PixClean.exe` or a `.zip`, so this zip lets them see 2.2.0. It will be dropped from the next release, which will ship the installer alone. |
 
 Updates are never downloaded by the app: when the optional version check finds a newer release, it only offers to open the release page.
 
