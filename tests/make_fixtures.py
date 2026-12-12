@@ -1,5 +1,5 @@
-# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Mr-Aurevo-X
 """Generate synthetic test images full of metadata (never real photos).
 
 Usage: python tests/make_fixtures.py [out_dir]   (default: tests/fixtures)

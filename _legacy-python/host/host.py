@@ -1,11 +1,10 @@
-# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Mr-Aurevo-X
 # Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
 
 """PixClean — nettoyeur de métadonnées d'images (100 % local).
 
 © 2026 Mr-Aurevo-X · PixClean · 100% local · free · updates not guaranteed
-All rights reserved. Redistribution / reverse engineering without written consent forbidden.
 
 Drag-drop ou sélection d'images (JPEG/PNG/WebP), détection EXIF/GPS, puis
 suppression des métadonnées avec sauvegarde d'une copie *_clean (l'original
@@ -794,7 +793,7 @@ def _apply_edits_path(
 
 
 class Api(WindowChromeMixin):
-    """JS bridge — © 2026 Mr-Aurevo-X · PixClean · all rights reserved."""
+    """JS bridge exposed to the page."""
 
     def __init__(self) -> None:
         self._window = None

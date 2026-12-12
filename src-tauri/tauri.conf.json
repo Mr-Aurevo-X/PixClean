@@ -38,8 +38,8 @@
       "icons/icon.ico"
     ],
     "publisher": "Mr-Aurevo-X",
-    "copyright": "Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.",
-    "license": "PolyForm-Noncommercial-1.0.0",
+    "copyright": "Copyright (C) 2026 Mr-Aurevo-X",
+    "license": "GPL-3.0-or-later",
     "licenseFile": "../LICENSE",
     "homepage": "https://github.com/Mr-Aurevo-X/PixClean",
     "shortDescription": "PixClean — nettoyeur EXIF · GPS · XMP",
