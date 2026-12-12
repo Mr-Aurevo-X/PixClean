@@ -192,7 +192,7 @@ fn jpeg_meta(d: &[u8]) -> Result<RawMeta, String> {
             }
             0xE1 if p.starts_with(XMP_EXT_PREFIX) => ext_xmp = true,
             0xE2 if p.starts_with(b"ICC_PROFILE\0") => m.icc = true,
-            0xE2 if p.starts_with(b"MPF\0") => m.other.push("MPF (images secondaires)".into()),
+            0xE2 if p.starts_with(b"MPF\0") => m.other.push("MPF".into()),
             0xED => m.other.push("IPTC / Photoshop".into()),
             0xFE => {
                 let text = String::from_utf8_lossy(p)
@@ -225,7 +225,7 @@ fn jpeg_meta(d: &[u8]) -> Result<RawMeta, String> {
     }
     if let Some(e) = j.eoi_end {
         if d.len() > e && d[e..].iter().any(|&b| b != 0) {
-            m.other.push("Données après la fin d'image".into());
+            m.other.push("Trailer".into());
         }
     }
     Ok(m)

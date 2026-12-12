@@ -20,117 +20,381 @@ pub const SUPPORTED_EXT: &[&str] = &["jpg", "jpeg", "png", "webp"];
 const GROUP_EXIF: &str = "EXIF";
 const GROUP_GPS: &str = "GPS";
 const GROUP_XMP: &str = "XMP";
-const GROUP_TEXT: &str = "Texte / commentaires";
+const GROUP_TEXT: &str = "TEXT";
 const GROUP_ICC: &str = "ICC";
 
-fn group_desc(group: &str) -> &'static str {
+/// Group title, FR then EN.
+fn group_title(group: &str) -> (&'static str, &'static str) {
     match group {
-        GROUP_EXIF => "Informations techniques inscrites par l'appareil ou le logiciel.",
-        GROUP_GPS => "Localisation géographique de la prise de vue.",
-        GROUP_XMP => "Métadonnées étendues (Adobe / IPTC) : titre, mots-clés, droits…",
-        GROUP_TEXT => "Champs texte libres intégrés dans le fichier.",
-        _ => "Profil colorimétrique intégré à l'image.",
+        GROUP_EXIF => ("EXIF", "EXIF"),
+        GROUP_GPS => ("GPS", "GPS"),
+        GROUP_XMP => ("XMP", "XMP"),
+        GROUP_TEXT => ("Texte / commentaires", "Text / comments"),
+        _ => ("ICC", "ICC"),
     }
 }
 
-fn group_fallback(group: &str) -> &'static str {
+/// Group description, FR then EN.
+fn group_desc(group: &str) -> (&'static str, &'static str) {
     match group {
-        GROUP_EXIF => "Donnée technique EXIF de l'appareil / du logiciel.",
-        GROUP_GPS => "Donnée de localisation GPS.",
-        GROUP_XMP => "Métadonnée étendue XMP.",
-        GROUP_TEXT => "Champ texte intégré dans le fichier.",
-        GROUP_ICC => "Information de profil colorimétrique.",
-        _ => "Métadonnée intégrée au fichier.",
+        GROUP_EXIF => (
+            "Informations techniques inscrites par l'appareil ou le logiciel.",
+            "Technical data written by the camera or the software.",
+        ),
+        GROUP_GPS => (
+            "Localisation géographique de la prise de vue.",
+            "Where the photo was taken.",
+        ),
+        GROUP_XMP => (
+            "Métadonnées étendues (Adobe / IPTC) : titre, mots-clés, droits…",
+            "Extended metadata (Adobe / IPTC): title, keywords, rights…",
+        ),
+        GROUP_TEXT => (
+            "Champs texte libres intégrés dans le fichier.",
+            "Free text fields stored in the file.",
+        ),
+        _ => (
+            "Profil colorimétrique intégré à l'image.",
+            "Colour profile embedded in the image.",
+        ),
     }
 }
 
-/// FR label + one-line explanation (same table as host.py, plus the
-/// kamadak-exif spellings of a few tags).
-fn tag_info(key: &str) -> Option<(&'static str, &'static str)> {
+/// Hint for a tag that has no entry in `tag_info`, FR then EN.
+fn group_fallback(group: &str) -> (&'static str, &'static str) {
+    match group {
+        GROUP_EXIF => (
+            "Donnée technique EXIF de l'appareil / du logiciel.",
+            "Technical EXIF data from the camera or software.",
+        ),
+        GROUP_GPS => ("Donnée de localisation GPS.", "GPS location data."),
+        GROUP_XMP => ("Métadonnée étendue XMP.", "Extended XMP metadata."),
+        GROUP_TEXT => (
+            "Champ texte intégré dans le fichier.",
+            "Text field stored in the file.",
+        ),
+        GROUP_ICC => (
+            "Information de profil colorimétrique.",
+            "Colour profile information.",
+        ),
+        _ => ("Métadonnée intégrée au fichier.", "Metadata stored in the file."),
+    }
+}
+
+/// Label and one-line explanation: FR label, FR hint, EN label, EN hint
+/// (same table as host.py, plus the kamadak-exif spellings of a few tags).
+type TagInfo = (&'static str, &'static str, &'static str, &'static str);
+
+fn tag_info(key: &str) -> Option<TagInfo> {
     Some(match key {
         "Artist" => (
             "Auteur / Artiste",
             "Personne créditée comme auteur de l'image.",
+            "Author / Artist",
+            "Person credited as the author of the image.",
         ),
-        "Copyright" => ("Copyright", "Mention de droits d'auteur sur l'image."),
-        "ImageDescription" => ("Description", "Légende ou description de l'image."),
+        "Copyright" => (
+            "Copyright",
+            "Mention de droits d'auteur sur l'image.",
+            "Copyright",
+            "Copyright notice of the image.",
+        ),
+        "ImageDescription" => (
+            "Description",
+            "Légende ou description de l'image.",
+            "Description",
+            "Caption or description of the image.",
+        ),
         "Software" => (
             "Logiciel",
             "Appareil ou logiciel ayant produit / édité l'image.",
+            "Software",
+            "Camera or software that produced or edited the image.",
         ),
         "DateTime" => (
             "Date de modification",
             "Date/heure de dernière modification du fichier.",
+            "Date modified",
+            "Date and time the file was last changed.",
         ),
         "DateTimeOriginal" => (
             "Date de prise de vue",
             "Date/heure à laquelle la photo a été prise.",
+            "Date taken",
+            "Date and time the photo was taken.",
         ),
         "DateTimeDigitized" => (
             "Date de numérisation",
             "Date/heure de numérisation de l'image.",
+            "Date digitized",
+            "Date and time the image was digitized.",
         ),
-        "Make" => ("Marque de l'appareil", "Fabricant de l'appareil photo."),
-        "Model" => ("Modèle de l'appareil", "Modèle de l'appareil photo."),
-        "LensModel" => ("Objectif", "Modèle de l'objectif utilisé."),
-        "HostComputer" => ("Ordinateur", "Machine ayant traité l'image."),
+        "Make" => (
+            "Marque de l'appareil",
+            "Fabricant de l'appareil photo.",
+            "Camera make",
+            "Maker of the camera.",
+        ),
+        "Model" => (
+            "Modèle de l'appareil",
+            "Modèle de l'appareil photo.",
+            "Camera model",
+            "Model of the camera.",
+        ),
+        "LensModel" => (
+            "Objectif",
+            "Modèle de l'objectif utilisé.",
+            "Lens",
+            "Model of the lens used.",
+        ),
+        "HostComputer" => (
+            "Ordinateur",
+            "Machine ayant traité l'image.",
+            "Computer",
+            "Computer that processed the image.",
+        ),
         "Orientation" => (
             "Orientation",
             "Sens dans lequel l'image doit être affichée.",
+            "Orientation",
+            "Which way up the image should be shown.",
         ),
-        "ExposureTime" => ("Temps d'exposition", "Durée d'ouverture de l'obturateur."),
-        "FNumber" => ("Ouverture (f/)", "Ouverture du diaphragme."),
-        "ISOSpeedRatings" | "PhotographicSensitivity" => {
-            ("Sensibilité ISO", "Sensibilité du capteur.")
-        }
-        "FocalLength" => ("Distance focale", "Focale de l'objectif (en mm)."),
-        "FocalLengthIn35mmFilm" => ("Focale équiv. 35 mm", "Focale ramenée au format 35 mm."),
-        "Flash" => ("Flash", "État du flash lors de la prise de vue."),
-        "ExposureProgram" => ("Programme d'exposition", "Mode d'exposition de l'appareil."),
-        "MeteringMode" => ("Mesure de lumière", "Méthode de mesure de la lumière."),
-        "WhiteBalance" => ("Balance des blancs", "Réglage de la balance des blancs."),
-        "ExposureBiasValue" => ("Correction d'expo.", "Correction d'exposition appliquée."),
-        "XResolution" => ("Résolution X", "Densité de points horizontale."),
-        "YResolution" => ("Résolution Y", "Densité de points verticale."),
-        "ResolutionUnit" => ("Unité de résolution", "Unité des résolutions (pouce/cm)."),
-        "ColorSpace" => ("Espace colorimétrique", "Espace de couleurs de l'image."),
-        "ExifImageWidth" | "PixelXDimension" => {
-            ("Largeur (EXIF)", "Largeur en pixels notée dans l'EXIF.")
-        }
-        "ExifImageHeight" | "PixelYDimension" => {
-            ("Hauteur (EXIF)", "Hauteur en pixels notée dans l'EXIF.")
-        }
+        "ExposureTime" => (
+            "Temps d'exposition",
+            "Durée d'ouverture de l'obturateur.",
+            "Exposure time",
+            "How long the shutter was open.",
+        ),
+        "FNumber" => (
+            "Ouverture (f/)",
+            "Ouverture du diaphragme.",
+            "Aperture (f/)",
+            "Aperture of the lens.",
+        ),
+        "ISOSpeedRatings" | "PhotographicSensitivity" => (
+            "Sensibilité ISO",
+            "Sensibilité du capteur.",
+            "ISO sensitivity",
+            "Sensitivity of the sensor.",
+        ),
+        "FocalLength" => (
+            "Distance focale",
+            "Focale de l'objectif (en mm).",
+            "Focal length",
+            "Focal length of the lens (mm).",
+        ),
+        "FocalLengthIn35mmFilm" => (
+            "Focale équiv. 35 mm",
+            "Focale ramenée au format 35 mm.",
+            "35 mm equiv. focal length",
+            "Focal length converted to the 35 mm format.",
+        ),
+        "Flash" => (
+            "Flash",
+            "État du flash lors de la prise de vue.",
+            "Flash",
+            "Flash state when the photo was taken.",
+        ),
+        "ExposureProgram" => (
+            "Programme d'exposition",
+            "Mode d'exposition de l'appareil.",
+            "Exposure program",
+            "Exposure mode of the camera.",
+        ),
+        "MeteringMode" => (
+            "Mesure de lumière",
+            "Méthode de mesure de la lumière.",
+            "Metering mode",
+            "How the light was measured.",
+        ),
+        "WhiteBalance" => (
+            "Balance des blancs",
+            "Réglage de la balance des blancs.",
+            "White balance",
+            "White balance setting.",
+        ),
+        "ExposureBiasValue" => (
+            "Correction d'expo.",
+            "Correction d'exposition appliquée.",
+            "Exposure bias",
+            "Exposure compensation applied.",
+        ),
+        "XResolution" => (
+            "Résolution X",
+            "Densité de points horizontale.",
+            "X resolution",
+            "Horizontal dot density.",
+        ),
+        "YResolution" => (
+            "Résolution Y",
+            "Densité de points verticale.",
+            "Y resolution",
+            "Vertical dot density.",
+        ),
+        "ResolutionUnit" => (
+            "Unité de résolution",
+            "Unité des résolutions (pouce/cm).",
+            "Resolution unit",
+            "Unit of the resolutions (inch/cm).",
+        ),
+        "ColorSpace" => (
+            "Espace colorimétrique",
+            "Espace de couleurs de l'image.",
+            "Colour space",
+            "Colour space of the image.",
+        ),
+        "ExifImageWidth" | "PixelXDimension" => (
+            "Largeur (EXIF)",
+            "Largeur en pixels notée dans l'EXIF.",
+            "Width (EXIF)",
+            "Width in pixels recorded in the EXIF.",
+        ),
+        "ExifImageHeight" | "PixelYDimension" => (
+            "Hauteur (EXIF)",
+            "Hauteur en pixels notée dans l'EXIF.",
+            "Height (EXIF)",
+            "Height in pixels recorded in the EXIF.",
+        ),
         "YCbCrPositioning" => (
             "Positionnement YCbCr",
             "Détail technique d'encodage des couleurs.",
+            "YCbCr positioning",
+            "Technical detail of the colour encoding.",
         ),
-        "Latitude" => ("Latitude", "Coordonnée nord/sud de la prise de vue."),
-        "Longitude" => ("Longitude", "Coordonnée est/ouest de la prise de vue."),
-        "Altitude" => ("Altitude", "Altitude de la prise de vue."),
-        "GPSVersionID" => ("Version GPS", "Version du format des données GPS."),
-        "GPSLatitudeRef" => ("Réf. latitude", "Hémisphère nord (N) ou sud (S)."),
-        "GPSLongitudeRef" => ("Réf. longitude", "Est (E) ou ouest (W)."),
-        "GPSAltitudeRef" => ("Réf. altitude", "Référence d'altitude (niveau de la mer)."),
-        "GPSTimeStamp" => ("Heure GPS (UTC)", "Heure UTC fournie par le GPS."),
-        "GPSDateStamp" => ("Date GPS (UTC)", "Date UTC fournie par le GPS."),
-        "GPSProcessingMethod" => ("Méthode GPS", "Méthode de localisation utilisée."),
-        "XMP" => ("XMP", "Métadonnées étendues (droits, mots-clés, titre…)."),
-        "icc_profile" => ("Profil ICC", "Profil de couleurs intégré à l'image."),
-        "Comment" => ("Commentaire", "Commentaire texte intégré au fichier."),
+        "Latitude" => (
+            "Latitude",
+            "Coordonnée nord/sud de la prise de vue.",
+            "Latitude",
+            "North/south coordinate of the shot.",
+        ),
+        "Longitude" => (
+            "Longitude",
+            "Coordonnée est/ouest de la prise de vue.",
+            "Longitude",
+            "East/west coordinate of the shot.",
+        ),
+        "Altitude" => (
+            "Altitude",
+            "Altitude de la prise de vue.",
+            "Altitude",
+            "Altitude of the shot.",
+        ),
+        "GPSVersionID" => (
+            "Version GPS",
+            "Version du format des données GPS.",
+            "GPS version",
+            "Version of the GPS data format.",
+        ),
+        "GPSLatitudeRef" => (
+            "Réf. latitude",
+            "Hémisphère nord (N) ou sud (S).",
+            "Latitude ref.",
+            "Northern (N) or southern (S) hemisphere.",
+        ),
+        "GPSLongitudeRef" => (
+            "Réf. longitude",
+            "Est (E) ou ouest (W).",
+            "Longitude ref.",
+            "East (E) or west (W).",
+        ),
+        "GPSAltitudeRef" => (
+            "Réf. altitude",
+            "Référence d'altitude (niveau de la mer).",
+            "Altitude ref.",
+            "Altitude reference (sea level).",
+        ),
+        "GPSTimeStamp" => (
+            "Heure GPS (UTC)",
+            "Heure UTC fournie par le GPS.",
+            "GPS time (UTC)",
+            "UTC time given by the GPS.",
+        ),
+        "GPSDateStamp" => (
+            "Date GPS (UTC)",
+            "Date UTC fournie par le GPS.",
+            "GPS date (UTC)",
+            "UTC date given by the GPS.",
+        ),
+        "GPSProcessingMethod" => (
+            "Méthode GPS",
+            "Méthode de localisation utilisée.",
+            "GPS method",
+            "Positioning method used.",
+        ),
+        "XMP" => (
+            "XMP",
+            "Métadonnées étendues (droits, mots-clés, titre…).",
+            "XMP",
+            "Extended metadata (rights, keywords, title…).",
+        ),
+        "icc_profile" => (
+            "Profil ICC",
+            "Profil de couleurs intégré à l'image.",
+            "ICC profile",
+            "Colour profile embedded in the image.",
+        ),
+        "Comment" => (
+            "Commentaire",
+            "Commentaire texte intégré au fichier.",
+            "Comment",
+            "Text comment stored in the file.",
+        ),
         "IPTC / Photoshop" => (
             "IPTC / Photoshop",
             "Bloc IPTC (légende, auteur, mots-clés, lieu…).",
+            "IPTC / Photoshop",
+            "IPTC block (caption, author, keywords, place…).",
+        ),
+        "MPF" => (
+            "MPF (images secondaires)",
+            "Images supplémentaires (aperçus, vues multiples) dans le fichier.",
+            "MPF (secondary images)",
+            "Extra images (previews, multiple views) stored in the file.",
+        ),
+        "JFIF thumbnail" => (
+            "Miniature JFIF",
+            "Petite copie de l'image dans l'en-tête JFIF.",
+            "JFIF thumbnail",
+            "Small copy of the image in the JFIF header.",
+        ),
+        "Trailer" => (
+            "Données après la fin d'image",
+            "Octets ajoutés après la fin de l'image (souvent une autre image ou des données d'appli).",
+            "Data after end of image",
+            "Bytes appended after the image (often another image or app data).",
         ),
         _ => return None,
     })
 }
 
+/// Value shown for a block that is present but has no readable text.
+const PRESENT: (&str, &str) = ("présent", "present");
+
 fn entry(key: &str, value: String, group: &str) -> Json {
-    let (label, hint) = match tag_info(key) {
-        Some((l, h)) => (l.to_string(), h.to_string()),
-        None => (key.to_string(), group_fallback(group).to_string()),
+    entry_v(key, value.clone(), value, group)
+}
+
+fn entry_v(key: &str, value: String, value_en: String, group: &str) -> Json {
+    let (label, hint, label_en, hint_en) = match tag_info(key) {
+        Some(t) => t,
+        None => {
+            let (h, he) = group_fallback(group);
+            (key, h, key, he)
+        }
     };
-    json!({ "key": key, "value": value, "label": label, "hint": hint })
+    json!({
+        "key": key,
+        "value": value,
+        "valueEn": value_en,
+        "label": label,
+        "hint": hint,
+        "labelEn": label_en,
+        "hintEn": hint_en,
+    })
+}
+
+fn present(key: &str, group: &str) -> Json {
+    entry_v(key, PRESENT.0.into(), PRESENT.1.into(), group)
 }
 
 // ------------------------------------------------------------- helpers ---
@@ -445,20 +709,29 @@ pub fn read_metadata(path: &Path) -> Result<Json, String> {
             }
         }
     }
-    let push_group = |groups: &mut Vec<Json>, title: &str, entries: Vec<Json>| {
+    let push_group = |groups: &mut Vec<Json>, group: &str, entries: Vec<Json>| {
         if !entries.is_empty() {
-            groups.push(json!({ "title": title, "desc": group_desc(title), "entries": entries }));
+            let (t, t_en) = group_title(group);
+            let (d, d_en) = group_desc(group);
+            groups.push(json!({
+                "group": group,
+                "title": t,
+                "titleEn": t_en,
+                "desc": d,
+                "descEn": d_en,
+                "entries": entries,
+            }));
         }
     };
     push_group(&mut groups, GROUP_EXIF, exif_entries);
     push_group(&mut groups, GROUP_GPS, gps_entries);
     if let Some(x) = &l.raw.xmp {
-        let v = if x.trim().is_empty() {
-            "présent".to_string()
+        let e = if x.trim().is_empty() {
+            present("XMP", GROUP_XMP)
         } else {
-            tidy(x, 400)
+            entry("XMP", tidy(x, 400), GROUP_XMP)
         };
-        push_group(&mut groups, GROUP_XMP, vec![entry("XMP", v, GROUP_XMP)]);
+        push_group(&mut groups, GROUP_XMP, vec![e]);
     }
     let mut text_entries = Vec::new();
     for (k, v) in &l.raw.texts {
@@ -468,14 +741,14 @@ pub fn read_metadata(path: &Path) -> Result<Json, String> {
         }
     }
     for o in &l.raw.other {
-        text_entries.push(entry(o, "présent".into(), GROUP_TEXT));
+        text_entries.push(present(o, GROUP_TEXT));
     }
     push_group(&mut groups, GROUP_TEXT, text_entries);
     if l.raw.icc {
         push_group(
             &mut groups,
             GROUP_ICC,
-            vec![entry("icc_profile", "présent".into(), GROUP_ICC)],
+            vec![present("icc_profile", GROUP_ICC)],
         );
     }
 

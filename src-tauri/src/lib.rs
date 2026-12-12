@@ -370,11 +370,16 @@ fn copy_crypto_address(asset_id: Option<String>) -> Json {
 #[tauri::command]
 async fn pick_images(app: tauri::AppHandle) -> Json {
     let pictures = app.path().picture_dir().ok().filter(|p| p.is_dir());
+    let all_files = if suite_str("language").as_deref() == Some("en") {
+        "All files (*.*)"
+    } else {
+        "Tous les fichiers (*.*)"
+    };
     let mut dialog = app
         .dialog()
         .file()
         .add_filter("Images (*.jpg;*.jpeg;*.png;*.webp)", meta::SUPPORTED_EXT)
-        .add_filter("Tous les fichiers (*.*)", &["*"]);
+        .add_filter(all_files, &["*"]);
     if let Some(dir) = pictures.or_else(|| app.path().home_dir().ok()) {
         dialog = dialog.set_directory(dir);
     }
