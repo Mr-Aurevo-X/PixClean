@@ -157,7 +157,7 @@ fn parse_jpeg(d: &[u8]) -> Result<Jpeg, String> {
     Ok(Jpeg { items, eoi_end })
 }
 
-fn jpeg_payload<'a>(d: &'a [u8], start: usize, end: usize) -> &'a [u8] {
+fn jpeg_payload(d: &[u8], start: usize, end: usize) -> &[u8] {
     &d[start + 4..end]
 }
 
@@ -262,10 +262,10 @@ fn jpeg_rebuild(
                 if exif_pending.is_some() && marker != 0xE0 {
                     out.extend_from_slice(&exif_pending.take().unwrap_or_default());
                 }
-                if (0xE0..=0xEF).contains(&marker) || marker == 0xFE {
-                    if !keep(marker, jpeg_payload(d, start, end)) {
-                        continue;
-                    }
+                if ((0xE0..=0xEF).contains(&marker) || marker == 0xFE)
+                    && !keep(marker, jpeg_payload(d, start, end))
+                {
+                    continue;
                 }
                 out.extend_from_slice(&d[start..end]);
             }
@@ -273,14 +273,12 @@ fn jpeg_rebuild(
             JItem::Entropy { start, end } => out.extend_from_slice(&d[start..end]),
         }
     }
-    match j.eoi_end {
-        Some(e) => {
-            out.extend_from_slice(&[0xFF, 0xD9]);
-            if keep_trailer {
-                out.extend_from_slice(&d[e..]);
-            }
+    // A truncated input (no EOI) is kept as it is, like the original.
+    if let Some(e) = j.eoi_end {
+        out.extend_from_slice(&[0xFF, 0xD9]);
+        if keep_trailer {
+            out.extend_from_slice(&d[e..]);
         }
-        None => {} // truncated input: keep what we have, like the original
     }
     Ok(out)
 }
