@@ -201,7 +201,11 @@ fn jpeg_meta(d: &[u8]) -> Result<RawMeta, String> {
                     .to_string();
                 m.texts.push(("Comment".into(), text));
             }
-            0xE0 if p.starts_with(b"JFIF\0") => {}
+            0xE0 if p.starts_with(b"JFIF\0") => {
+                if jfif_has_thumbnail(p) {
+                    m.other.push("JFIF thumbnail".into());
+                }
+            }
             0xEE if p.starts_with(b"Adobe") => {}
             0xE0..=0xEF => {
                 let id: String = p
@@ -229,6 +233,27 @@ fn jpeg_meta(d: &[u8]) -> Result<RawMeta, String> {
         }
     }
     Ok(m)
+}
+
+/// JFIF APP0 payload: "JFIF\0", version (2), units (1), densities (4),
+/// thumbnail width and height (1 + 1), then an RGB thumbnail.
+const JFIF_HEADER_LEN: usize = 14;
+
+fn jfif_has_thumbnail(p: &[u8]) -> bool {
+    p.len() > JFIF_HEADER_LEN || (p.len() == JFIF_HEADER_LEN && p[12] != 0 && p[13] != 0)
+}
+
+/// The JFIF APP0 segment without its thumbnail (0 x 0), or None if it has none.
+fn jfif_without_thumbnail(p: &[u8]) -> Option<Vec<u8>> {
+    if p.len() < JFIF_HEADER_LEN || !jfif_has_thumbnail(p) {
+        return None;
+    }
+    let mut v = Vec::with_capacity(4 + JFIF_HEADER_LEN);
+    v.extend_from_slice(&[0xFF, 0xE0]);
+    v.extend_from_slice(&((2 + JFIF_HEADER_LEN) as u16).to_be_bytes());
+    v.extend_from_slice(&p[..12]);
+    v.extend_from_slice(&[0, 0]);
+    Some(v)
 }
 
 fn jpeg_app1_exif(tiff: &[u8]) -> Result<Vec<u8>, String> {
@@ -266,6 +291,13 @@ fn jpeg_rebuild(
                     && !keep(marker, jpeg_payload(d, start, end))
                 {
                     continue;
+                }
+                // The JFIF thumbnail is a copy of the picture: never carried over.
+                if marker == 0xE0 {
+                    if let Some(seg) = jfif_without_thumbnail(jpeg_payload(d, start, end)) {
+                        out.extend_from_slice(&seg);
+                        continue;
+                    }
                 }
                 out.extend_from_slice(&d[start..end]);
             }

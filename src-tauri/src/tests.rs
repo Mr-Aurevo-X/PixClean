@@ -109,6 +109,34 @@ fn jpeg_rewrite_replaces_exif_only() {
 }
 
 #[test]
+fn jpeg_jfif_thumbnail_is_removed() {
+    let base = encode(image::ImageFormat::Jpeg, false);
+    // JFIF 1.01, no units, 1:1 density, 2 x 1 RGB thumbnail with a marker.
+    let mut jfif = b"JFIF\0\x01\x01\x00\x00\x01\x00\x01\x02\x01".to_vec();
+    jfif.extend(b"THUMB!");
+    let mut d = base[..2].to_vec();
+    d.extend(jpeg_seg(0xE0, &jfif));
+    d.extend(&base[2..]);
+
+    let raw = containers::read_meta(Fmt::Jpeg, &d).unwrap();
+    assert!(raw.other.iter().any(|o| o == "JFIF thumbnail"));
+
+    let t = tiff_with_artist("New Artist");
+    for out in [
+        containers::strip(Fmt::Jpeg, &d, None).unwrap(),
+        containers::rewrite(Fmt::Jpeg, &d, Some(&t), &[]).unwrap(),
+    ] {
+        assert!(!contains(&out, b"THUMB!"));
+        assert!(contains(&out, b"JFIF\0"));
+        let raw = containers::read_meta(Fmt::Jpeg, &out).unwrap();
+        assert!(!raw.other.iter().any(|o| o == "JFIF thumbnail"));
+        let a = image::load_from_memory(&d).unwrap().to_rgba8();
+        let b = image::load_from_memory(&out).unwrap().to_rgba8();
+        assert_eq!(a.as_raw(), b.as_raw());
+    }
+}
+
+#[test]
 fn png_strip_keeps_image_chunks() {
     let base = encode(image::ImageFormat::Png, true);
     let chunks = [
