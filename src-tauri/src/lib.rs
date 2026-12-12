@@ -19,6 +19,8 @@ use tauri_plugin_opener::OpenerExt;
 
 const RELEASE_REPO: &str = "Mr-Aurevo-X/PixClean";
 const APP_SLUG: &str = "pixclean";
+/// Origin of this build, shown in the About box. Forks should change it (TRADEMARK.md).
+const BUILD_ORIGIN: &str = "mr-aurevo-x/pixclean";
 const DEFAULT_ACCENT: &str = "#14b8a6";
 const CRYPTO_JSON: &str = include_str!("../resources/crypto_donations.json");
 
@@ -197,7 +199,12 @@ fn dismiss_update(version: Option<String>) -> Json {
 
 #[tauri::command]
 fn get_version(app: tauri::AppHandle) -> Json {
-    json!({ "ok": true, "version": app.package_info().version.to_string(), "repo": RELEASE_REPO })
+    json!({
+        "ok": true,
+        "version": app.package_info().version.to_string(),
+        "repo": RELEASE_REPO,
+        "origin": BUILD_ORIGIN,
+    })
 }
 
 #[tauri::command]
