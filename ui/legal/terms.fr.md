@@ -25,4 +25,4 @@ Les dons sont volontaires. Ce n'est pas un prix de licence : un don n'achète ni
 Les issues sont bienvenues (bugs, idées). Les pull requests ne sont pas acceptées. N'attachez jamais une vraie photo à une issue. Failles de sécurité : signalement privé, voir SECURITY.md.
 
 6. Droit applicable
-Droit français, sous réserve des règles impératives de protection des consommateurs de votre pays.
+Droit belge, sous réserve des règles impératives de protection des consommateurs de votre pays.
