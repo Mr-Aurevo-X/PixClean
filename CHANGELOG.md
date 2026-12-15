@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.1
+
+- About and the shared interface files carry the GPL notice; the window resize edges no longer get in the way of the window buttons, and dialogs are centred.
+- English: "Copy link".
+- Legal: the in-app terms now say they are governed by Belgian law, like `TERMS.md`.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.2.0
 
 - License changed to GPL-3.0-or-later. Versions 2.1.1 and earlier stay under the PolyForm Noncommercial License 1.0.0.
