@@ -20,7 +20,7 @@ Hub sync: `..\scripts\Sync-All-UiKit.ps1`. Health: `..\scripts\Assert-UiKitStruc
 | `tokens/presets/manifest.json` | Preset catalog + color key contract |
 | `components/` | Shell, settings panel (`applyTheme`), craft, dashboard, tool-chrome, **hub-about** |
 | `docs/ABOUT-CONTRACT.md` | Règle À propos / légal / chemins locaux par produit |
-| `fonts/` | Outfit + JetBrains Mono (local woff2) |
+| `fonts/` | Outfit + JetBrains Mono (local woff2), SIL Open Font License in `fonts/OFL.txt` |
 | `brand/` | PC Command icon (ico/png) |
 | `scripts/sync-ui-kit.ps1` | Copy kit → `ui/vendor/pc-command-kit/` |
 | `scripts/Sync-PresetsIntoSettingsPanel.ps1` | Rebuild embedded `PRESETS` from JSON SoT |
@@ -98,3 +98,7 @@ Legal markdown SoT remains **LegalHelpers** (`Sync-All-LegalHelpers.ps1`). Paths
 
 - See `docs/REFRACTOR-PLAN.md` (Vague 3) and `docs/CORE-CONTRACT.md`.
 - Void Glow is the default preset (`tokens/presets/void-glow.json`).
+
+## License
+
+Copyright (C) 2026 Mr-Aurevo-X. The kit is free software under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`): see `LICENSE` and `NOTICE`. The bundled fonts (Outfit, JetBrains Mono) keep their own licence, the SIL Open Font License 1.1 (`fonts/OFL.txt`).
