@@ -14,7 +14,6 @@
       subtitle: "Retirez EXIF, GPS et XMP — 100% local",
       featuresTitle: "Fonctions",
       features: "Glissez des images (JPEG/PNG/WebP), affichez les métadonnées EXIF/GPS/XMP, éditez-les (auteur, copyright, GPS…) ou supprimez tout. Copie _edited ou _clean — l'original reste intact.",
-      badgeFree: "100% gratuit",
       legalFree: "100% gratuit",
       legalLocal:
         "100% sans télémétrie — seule connexion : vérif. versions",
@@ -118,7 +117,6 @@
       dimUnit: "px",
       metaFound: "{n} métadonnée(s)",
       metaNone: "Aucune métadonnée",
-      confirmClearNone: "Liste vide.",
     },
     en: {
       tagline: "EXIF · GPS · XMP cleaner",
@@ -127,7 +125,6 @@
       subtitle: "Strip EXIF, GPS and XMP — 100% local",
       featuresTitle: "Features",
       features: "Drop images (JPEG/PNG/WebP), view EXIF/GPS/XMP metadata, edit it (author, copyright, GPS…) or strip everything. A _edited or _clean copy is created — the original stays intact.",
-      badgeFree: "100% free",
       legalFree: "100% free",
       legalLocal:
         "100% no telemetry — only network: version check",
@@ -138,7 +135,7 @@
       btnAbout: "About",
       aboutRepoLabel: "Source code and releases (GitHub)",
       aboutRepoAria: "GitHub repository",
-      btnCopyRepoTitle: "Copy the link",
+      btnCopyRepoTitle: "Copy link",
       supportCrypto: "Crypto tips",
       supportAria: "Optional support",
       winGroup: "Window",
@@ -231,7 +228,6 @@
       dimUnit: "px",
       metaFound: "{n} metadata item(s)",
       metaNone: "No metadata",
-      confirmClearNone: "List is empty.",
     },
   };
 
