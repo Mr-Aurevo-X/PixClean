@@ -943,7 +943,8 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
     let clear_gps = edits.clear_gps.unwrap_or(false);
     let (lat_s, lon_s) = (js(&edits.gps_lat), js(&edits.gps_lon));
     let mut gps: Option<(f64, f64)> = None;
-    if !clear_gps && !(lat_s.is_empty() && lon_s.is_empty()) {
+    let gps_typed = !lat_s.is_empty() || !lon_s.is_empty();
+    if !clear_gps && gps_typed {
         match (lat_s.parse::<f64>(), lon_s.parse::<f64>()) {
             (Ok(lat), Ok(lon))
                 if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) =>
