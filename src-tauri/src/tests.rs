@@ -221,3 +221,69 @@ fn rejects_non_images() {
     assert!(containers::detect(b"GIF89a....").is_none());
     assert!(containers::read_meta(Fmt::Jpeg, b"\xFF\xD8\xFF\xE1\xFF\xFF").is_err());
 }
+
+fn save_jpeg_with_gps(lat: &str, lon: &str, clear: bool) -> Result<serde_json::Value, String> {
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "pixclean-gps-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = dir.join("a.jpg");
+    std::fs::write(&src, encode(image::ImageFormat::Jpeg, false)).unwrap();
+    let edits: crate::meta::Edits = serde_json::from_value(serde_json::json!({
+        "gpsLat": lat, "gpsLon": lon, "clearGps": clear,
+    }))
+    .unwrap();
+    let res = crate::meta::save_with_edits(&src, &edits);
+    std::fs::remove_dir_all(&dir).unwrap();
+    res
+}
+
+#[test]
+fn edit_refuses_a_gps_entry_that_cannot_be_written() {
+    for (lat, lon) in [
+        ("48,85", ""),
+        ("", "2.35"),
+        ("abc", "2.35"),
+        ("91", "2.35"),
+        ("48.85", "181"),
+    ] {
+        assert_eq!(
+            save_jpeg_with_gps(lat, lon, false).unwrap_err(),
+            "invalid_gps",
+            "{lat} / {lon}"
+        );
+    }
+}
+
+#[test]
+fn edit_accepts_valid_or_empty_gps() {
+    let set = save_jpeg_with_gps("48,85", "2.35", false).unwrap();
+    assert_eq!(set["gpsSet"], true);
+    assert_eq!(set["gpsCleared"], false);
+    assert_eq!(save_jpeg_with_gps("", "", false).unwrap()["gpsSet"], false);
+    assert_eq!(
+        save_jpeg_with_gps("91", "2.35", true).unwrap()["gpsSet"],
+        false
+    );
+}
+
+#[test]
+fn edit_reports_gps_cleared_only_when_one_was_there() {
+    let dir = std::env::temp_dir().join(format!("pixclean-gps-cleared-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = dir.join("a.jpg");
+    std::fs::write(&src, encode(image::ImageFormat::Jpeg, false)).unwrap();
+    let edit = |path: &std::path::Path, lat: &str, lon: &str| {
+        let edits: crate::meta::Edits =
+            serde_json::from_value(serde_json::json!({ "gpsLat": lat, "gpsLon": lon })).unwrap();
+        crate::meta::save_with_edits(path, &edits).unwrap()
+    };
+    assert_eq!(edit(&src, "", "")["gpsCleared"], false);
+    let with_gps = edit(&src, "48.85", "2.35");
+    let with_gps = std::path::PathBuf::from(with_gps["outPath"].as_str().unwrap());
+    assert_eq!(edit(&with_gps, "", "")["gpsCleared"], true);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

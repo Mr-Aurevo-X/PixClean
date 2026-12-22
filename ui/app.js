@@ -102,6 +102,8 @@
       editedOk: "Enregistré → {name}",
       editedXmpGps: "Attention : le bloc XMP contient encore une position GPS. Utilisez « Nettoyer » pour la retirer.",
       editError: "Échec de l'enregistrement : {err}",
+      editInvalidGps: "Coordonnées GPS invalides : renseignez latitude (-90 à 90) et longitude (-180 à 180), ou videz les deux champs.",
+      editedGpsCleared: "La position GPS de l'image a été retirée.",
       disclaimer: "Une copie nettoyée *_clean est enregistrée à côté de l'original, qui n'est jamais modifié. L'image n'est pas ré-encodée : aucune perte de qualité (le profil couleur et l'orientation sont conservés).",
       badgeExif: "EXIF",
       badgeGps: "GPS",
@@ -213,6 +215,8 @@
       editedOk: "Saved → {name}",
       editedXmpGps: "Warning: the XMP block still holds a GPS location. Use \"Clean\" to remove it.",
       editError: "Save failed: {err}",
+      editInvalidGps: "Invalid GPS coordinates: fill in latitude (-90 to 90) and longitude (-180 to 180), or empty both fields.",
+      editedGpsCleared: "The GPS location of the image was removed.",
       disclaimer: "A cleaned *_clean copy is saved next to the original, which is never modified. The image is not re-encoded: no quality loss (color profile and orientation are kept).",
       badgeExif: "EXIF",
       badgeGps: "GPS",
@@ -556,6 +560,7 @@
       const res = await api.save_with_edits(activePath, edits);
       if (res && res.ok) {
         let msg = fmt("editedOk", { name: res.outName });
+        if (res.gpsCleared) msg += " " + t("editedGpsCleared");
         if (res.xmpGps) msg += " " + t("editedXmpGps");
         $("metaStatus").textContent = msg;
         setStatus(msg);
@@ -566,7 +571,9 @@
           if (a && a.reveal) { try { await a.reveal(res.outPath); } catch (_) {} }
         };
       } else {
-        $("metaStatus").textContent = fmt("editError", { err: (res && res.error) || "?" });
+        $("metaStatus").textContent = res && res.error === "invalid_gps"
+          ? t("editInvalidGps")
+          : fmt("editError", { err: (res && res.error) || "?" });
       }
     } catch (e) {
       $("metaStatus").textContent = fmt("editError", { err: String((e && e.message) || e) });

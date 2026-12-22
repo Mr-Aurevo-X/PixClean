@@ -943,13 +943,20 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
     let clear_gps = edits.clear_gps.unwrap_or(false);
     let (lat_s, lon_s) = (js(&edits.gps_lat), js(&edits.gps_lon));
     let mut gps: Option<(f64, f64)> = None;
-    if !clear_gps && !lat_s.is_empty() && !lon_s.is_empty() {
-        if let (Ok(lat), Ok(lon)) = (lat_s.parse::<f64>(), lon_s.parse::<f64>()) {
-            if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) {
+    if !clear_gps && !(lat_s.is_empty() && lon_s.is_empty()) {
+        match (lat_s.parse::<f64>(), lon_s.parse::<f64>()) {
+            (Ok(lat), Ok(lon))
+                if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) =>
+            {
                 gps = Some((lat, lon));
             }
+            _ => return Err("invalid_gps".to_string()),
         }
     }
+    let had_gps = l.exif.as_ref().is_some_and(|e| {
+        e.fields()
+            .any(|f| f.ifd_num == In::PRIMARY && f.tag.context() == Context::Gps)
+    });
 
     let edited = [
         Tag::Artist,
@@ -1037,7 +1044,7 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
         "outDir": out.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
         "sizeBytes": size,
         "gpsSet": gps.is_some(),
-        "gpsCleared": gps.is_none(),
+        "gpsCleared": gps.is_none() && had_gps,
         // The XMP block is copied as it is: it may still hold a location.
         "xmpGps": xmp_has_gps(l.raw.xmp.as_deref()),
     }))
