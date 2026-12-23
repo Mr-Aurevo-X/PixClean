@@ -49,6 +49,7 @@
       supportNote: "Si le boulot te plaît, un café — sinon profite.",
       aboutToggle: "Vérifier les nouvelles versions sur GitHub",
       aboutHintOn: "Quand activé : un appel API GitHub au démarrage (lecture seule, pas de téléchargement).",
+      aboutNotSaved: "Réglage non enregistré : le fichier user-settings.json est illisible ou protégé.",
       aboutHintOff: "Désactivé : aucune requête GitHub. 100% local hors actions utilisateur.",
       aboutVersion: "Version {ver}",
       aboutCraftedBy: "façonné par Mr-Aurevo-X",
@@ -162,6 +163,7 @@
       supportNote: "If you like the work, a coffee — otherwise enjoy.",
       aboutToggle: "Check for new versions on GitHub",
       aboutHintOn: "When on: one GitHub API call at startup (read-only, no download).",
+      aboutNotSaved: "Setting not saved: the user-settings.json file is unreadable or protected.",
       aboutHintOff: "Off: no GitHub requests. 100% local except user actions.",
       aboutVersion: "Version {ver}",
       aboutCraftedBy: "crafted by Mr-Aurevo-X",
@@ -821,11 +823,20 @@
       chk.dataset.wired = "1";
       chk.addEventListener("change", async () => {
         const enabled = !!chk.checked;
+        const save = api && (api.set_update_check_pref || api.set_check_updates);
+        let saved = true;
         try {
-          if (api && api.set_update_check_pref) await api.set_update_check_pref(enabled);
-          else if (api && api.set_check_updates) await api.set_check_updates(enabled);
-        } catch (_) {}
+          const res = save ? await save(enabled) : null;
+          saved = !res || res.ok !== false;
+        } catch (_) {
+          saved = false;
+        }
         const hint = document.getElementById("aboutUpdateHint");
+        if (!saved) {
+          chk.checked = !enabled;
+          if (hint && typeof t === "function") hint.textContent = t("aboutNotSaved");
+          return;
+        }
         if (hint && typeof t === "function") hint.textContent = enabled ? t("aboutHintOn") : t("aboutHintOff");
       });
     }

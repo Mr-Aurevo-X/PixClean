@@ -45,15 +45,38 @@ fn app_settings_path() -> PathBuf {
 }
 
 fn read_json(path: &Path) -> Map<String, Json> {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|s| serde_json::from_str::<Json>(s.trim_start_matches('\u{feff}')).ok())
-        .and_then(|v| v.as_object().cloned())
-        .unwrap_or_default()
+    read_json_strict(path).unwrap_or_default()
 }
 
+/// Missing or empty file: no setting yet. Anything else that is not a JSON object is an error.
+fn read_json_strict(path: &Path) -> Result<Map<String, Json>, String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Map::new()),
+        Err(e) => return Err(e.to_string()),
+    };
+    let text = text.trim_start_matches('\u{feff}').trim();
+    if text.is_empty() {
+        return Ok(Map::new());
+    }
+    match serde_json::from_str(text) {
+        Ok(Json::Object(map)) => Ok(map),
+        Ok(_) => Err("not a JSON object".to_string()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// A file that cannot be read is left as it is: user-settings.json is shared by the Mr-Aurevo-X apps,
+/// and writing `patch` alone would erase the settings of the others.
 fn merge_json(path: &Path, patch: Map<String, Json>) -> Result<Map<String, Json>, String> {
-    let mut cur = read_json(path);
+    write_over(path, read_json_strict(path)?, patch)
+}
+
+fn write_over(
+    path: &Path,
+    mut cur: Map<String, Json>,
+    patch: Map<String, Json>,
+) -> Result<Map<String, Json>, String> {
     cur.extend(patch);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -192,7 +215,9 @@ fn dismiss_update(version: Option<String>) -> Json {
         .trim_start_matches(['v', 'V'])
         .to_string();
     if !v.is_empty() {
-        let _ = merge_json(&app_settings_path(), obj(json!({ "skipVersion": v })));
+        // PixClean's own file: a damaged one is simply written again.
+        let path = app_settings_path();
+        let _ = write_over(&path, read_json(&path), obj(json!({ "skipVersion": v })));
     }
     json!({ "ok": true, "skipVersion": if v.is_empty() { Json::Null } else { json!(v) } })
 }

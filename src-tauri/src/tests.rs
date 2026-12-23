@@ -287,3 +287,30 @@ fn edit_reports_gps_cleared_only_when_one_was_there() {
     assert_eq!(edit(&with_gps, "", "")["gpsCleared"], true);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn unreadable_settings_are_left_as_they_are() {
+    let dir = std::env::temp_dir().join(format!("pixclean-settings-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("user-settings.json");
+    let patch = || crate::obj(serde_json::json!({ "language": "en" }));
+
+    for broken in ["{\"accent\": \"#e03545\",", "[1]"] {
+        std::fs::write(&path, broken).unwrap();
+        assert!(crate::merge_json(&path, patch()).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), broken);
+        assert!(crate::read_json(&path).is_empty());
+    }
+    for empty in ["", "\u{feff}\r\n"] {
+        std::fs::write(&path, empty).unwrap();
+        assert_eq!(crate::merge_json(&path, patch()).unwrap(), patch());
+    }
+    std::fs::write(&path, "\u{feff}{\"accent\": \"#e03545\"}").unwrap();
+    let merged = crate::merge_json(&path, patch()).unwrap();
+    assert_eq!(merged["accent"], "#e03545");
+    assert_eq!(crate::read_json(&path), merged);
+
+    std::fs::remove_file(&path).unwrap();
+    assert!(crate::merge_json(&path, patch()).is_ok());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
