@@ -120,6 +120,7 @@
       dimUnit: "px",
       metaFound: "{n} métadonnée(s)",
       metaNone: "Aucune métadonnée",
+      metaOriginal: "Ci-dessous : l'original, laissé tel quel. La copie nettoyée est {name}.",
     },
     en: {
       tagline: "EXIF · GPS · XMP cleaner",
@@ -234,6 +235,7 @@
       dimUnit: "px",
       metaFound: "{n} metadata item(s)",
       metaNone: "No metadata",
+      metaOriginal: "Below: the original, left as it was. The cleaned copy is {name}.",
     },
   };
 
@@ -410,6 +412,7 @@
     it.outPath = res.outPath;
     it.outName = res.outName;
     it.hadMeta = res.beforeMeta > 0;
+    if (res.source === activePath) showOriginalNote();
   }
 
   const cleanNote = (it) =>
@@ -502,6 +505,14 @@
     $("fClearGps").checked = false;
   }
 
+  // The panel reads the original, which cleaning never changes: say so once a clean copy exists.
+  function showOriginalNote() {
+    const it = activePath && items.get(activePath);
+    const cleaned = !!(it && it.cleaned && it.outName);
+    $("metaOriginal").hidden = !cleaned;
+    $("metaOriginal").textContent = cleaned ? fmt("metaOriginal", { name: it.outName }) : "";
+  }
+
   async function selectItem(path) {
     const it = items.get(path);
     if (!it) return;
@@ -517,6 +528,7 @@
     $("metaEmpty").hidden = true;
     $("metaFolder").hidden = true;
     fillForm(null);
+    showOriginalNote();
     renderCards();
     const api = await apiReady();
     if (!api || !api.read_metadata) { $("metaStatus").textContent = ""; return; }
@@ -768,6 +780,7 @@
       if (shownGroups) renderGroups(shownGroups);
       const it = activePath && items.get(activePath);
       if (it) $("metaFmt").textContent = sizeLine(it);
+      showOriginalNote();
       if (typeof setStatus === "function" && typeof t === "function") setStatus(t("ready"));
     } catch (_) {}
     try {
