@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.4
+
+- New app icon.
+- The detail panel says it shows the original once a clean copy exists.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.2.3
 
 - **Wrong or half-filled GPS coordinates are now refused with a clear message.** The copy used to be saved without any
