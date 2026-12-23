@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.3
+
+- **Wrong or half-filled GPS coordinates are now refused with a clear message.** The copy used to be saved without any
+  location, and nothing said so.
+- When the edited copy no longer has the image's GPS location, the app now says that it was removed.
+- A settings file that cannot be read is no longer replaced when you change the language or an option, which erased
+  the settings shared with the other Mr-Aurevo-X apps. The "check for updates" box in About says when a choice cannot
+  be saved.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.2.2
 
 Security patch release.
