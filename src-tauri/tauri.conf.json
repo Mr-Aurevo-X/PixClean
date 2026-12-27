@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "PixClean — Mr-Aurevo-X",
+        "title": "PixClean — Mr-Aurevo",
         "width": 1120,
         "height": 800,
         "minWidth": 960,
@@ -38,7 +38,7 @@
       "icons/icon.ico"
     ],
     "publisher": "Mr-Aurevo-X",
-    "copyright": "Copyright (C) 2026 Mr-Aurevo-X",
+    "copyright": "Copyright (C) 2026 Mr-Aurevo",
     "license": "GPL-3.0-or-later",
     "licenseFile": "../LICENSE",
     "homepage": "https://github.com/Mr-Aurevo-X/PixClean",

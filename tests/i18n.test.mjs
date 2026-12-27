@@ -88,3 +88,12 @@ test("legal documents exist in both languages", () => {
     }
   }
 });
+
+test("title bar shows the app name and its version, without the old brand", () => {
+  const html = ui("index.html");
+  const brand = html.match(/<div [^>]*id="hubBrand">[\s\S]*?<\/div>/)[0];
+  assert.doesNotMatch(brand, /Mr-Aurevo|\bMX\b/);
+  assert.match(brand, /class="hub-tool-name">PixClean</);
+  assert.match(brand, /id="hubVersion"><\/span>/);
+  assert.match(ui("hub-chrome.js"), /api\.get_version\(\)/);
+});
