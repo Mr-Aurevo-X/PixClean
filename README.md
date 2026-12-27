@@ -2,7 +2,7 @@
 
 A local image metadata cleaner for Windows: see what a JPEG, PNG or WebP file says about you (camera, date, GPS location, author…), edit it, or strip it all without re-encoding the picture.
 
-[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/PixClean?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/PixClean/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/MrAurevo/PixClean?style=flat-square&label=&color=e53935)](https://github.com/MrAurevo/PixClean/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
@@ -23,7 +23,7 @@ PixClean removes what is stored in the file. It cannot remove what the picture i
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/PixClean/releases/latest):
+Get the latest version from [Releases](https://github.com/MrAurevo/PixClean/releases/latest):
 
 - **`PixClean_<version>_x64-setup.exe`**: the installer. It installs for the current user, without administrator rights, and adds a Start menu shortcut. Uninstall it from Windows Settings › Apps. To update, run the newer installer: your preferences are kept.
 
@@ -81,7 +81,7 @@ Versions up to 2.0.2 were built with Python, pywebview and PyInstaller. That cod
 
 ## Support the project
 
-If PixClean is useful to you, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+If PixClean is useful to you, you can support the author: https://mraurevo.com/#support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
 
 ## Security
 
@@ -101,4 +101,4 @@ PixClean is provided as is, without warranty of any kind.
 
 ---
 
-https://mr-aurevo-x.github.io
+https://mraurevo.com
