@@ -290,6 +290,11 @@ fn get_about_local_paths(app: tauri::AppHandle) -> Json {
 
 // ------------------------------------------------------- links / clipboard ---
 
+/// Owners accepted for a release page. The repositories are moving from Mr-Aurevo-X to MrAurevo:
+/// GitHub redirects the old address, and `html_url` then names the new owner. Exact names only,
+/// compared in lower case.
+const RELEASE_OWNERS: [&str; 2] = ["mr-aurevo-x", "mraurevo"];
+
 fn allowed_release_url(raw: &str) -> bool {
     let Some(rest) = raw.strip_prefix("https://") else {
         return false;
@@ -298,7 +303,7 @@ fn allowed_release_url(raw: &str) -> bool {
     let host = host.to_lowercase();
     let org = path.split('/').next().unwrap_or("").to_lowercase();
     (host == "github.com" || host == "www.github.com")
-        && org == "mr-aurevo-x"
+        && RELEASE_OWNERS.contains(&org.as_str())
         && path.to_lowercase().contains("/releases")
         && !raw
             .chars()
@@ -537,3 +542,31 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod release_owner {
+    use super::*;
+
+    #[test]
+    fn both_owners_are_accepted_and_nothing_else() {
+        for ok in [
+            "https://github.com/Mr-Aurevo-X/PixClean/releases/tag/v9.0.0",
+            "https://github.com/MrAurevo/PixClean/releases/tag/v9.0.0",
+            "https://github.com/mraurevo/PixClean/releases/latest",
+        ] {
+            assert!(allowed_release_url(ok), "{ok}");
+        }
+        for bad in [
+            "https://github.com/mraurevo-x/PixClean/releases/tag/v9.0.0",
+            "https://github.com/mr-aurevo/PixClean/releases/tag/v9.0.0",
+            "https://github.com/evil/MrAurevo/PixClean/releases/tag/v9.0.0",
+            "https://github.com.evil.example/MrAurevo/PixClean/releases/tag/v9.0.0",
+            "https://github.com@evil.example/MrAurevo/PixClean/releases/tag/v9.0.0",
+            "http://github.com/MrAurevo/PixClean/releases/tag/v9.0.0",
+            "https://github.com/MrAurevo/PixClean",
+            "",
+        ] {
+            assert!(!allowed_release_url(bad), "{bad}");
+        }
+    }
+}
