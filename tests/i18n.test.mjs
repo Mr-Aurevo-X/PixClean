@@ -97,3 +97,9 @@ test("title bar shows the app name and its version, without the old brand", () =
   assert.match(brand, /id="hubVersion"><\/span>/);
   assert.match(ui("hub-chrome.js"), /api\.get_version\(\)/);
 });
+
+test("hidden elements stay hidden and cut file names keep a tooltip", () => {
+  assert.match(ui("styles.css"), /^\[hidden\] \{ display: none !important; \}/m);
+  assert.match(ui("app.js"), /class="card-name" title="\$\{escapeHtml\(it\.name\)\}"/);
+  assert.match(ui("app.js"), /\$\("metaName"\)\.title = it\.name/);
+});

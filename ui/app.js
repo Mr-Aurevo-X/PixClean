@@ -520,6 +520,7 @@
     const panel = $("detailPanel");
     if (panel) panel.hidden = false;
     $("metaName").textContent = it.name || "";
+    $("metaName").title = it.name || "";
     $("metaFmt").textContent = sizeLine(it);
     $("metaThumb").src = safeThumb(it.thumb) ? it.thumb : "";
     $("metaStatus").textContent = t("loadingMeta");
