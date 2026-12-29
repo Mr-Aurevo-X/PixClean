@@ -18,7 +18,7 @@
 
   const invoke = T.core.invoke;
   const win = () => T.window.getCurrentWindow();
-  const REPO = "Mr-Aurevo-X/PixClean";
+  const REPO = "MrAurevo/PixClean";
   const RELEASES = `https://github.com/${REPO}/releases/latest`;
 
   const call = (cmd, args) => invoke(cmd, args || {}).catch((e) => ({ ok: false, error: String(e) }));

@@ -10,7 +10,7 @@ PixClean — Copyright (C) 2026 Mr-Aurevo-X — est un logiciel libre sous licen
 ## En résumé
 
 - Vous pouvez **utiliser** PixClean pour tout usage, y compris commercial.
-- Vous pouvez **étudier et modifier** le code source : <https://github.com/Mr-Aurevo-X/PixClean>.
+- Vous pouvez **étudier et modifier** le code source : <https://github.com/MrAurevo/PixClean>.
 - Vous pouvez **redistribuer** PixClean, modifié ou non, à condition de le faire sous la même
   licence, avec le texte de la licence, les mentions de copyright et l'accès au code source
   correspondant.

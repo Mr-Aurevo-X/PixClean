@@ -41,7 +41,7 @@
     "copyright": "Copyright (C) 2026 Mr-Aurevo",
     "license": "GPL-3.0-or-later",
     "licenseFile": "../LICENSE",
-    "homepage": "https://github.com/Mr-Aurevo-X/PixClean",
+    "homepage": "https://github.com/MrAurevo/PixClean",
     "shortDescription": "Local image metadata cleaner (EXIF, GPS, XMP)",
     "resources": {
       "../LICENSE": "legal/LICENSE",

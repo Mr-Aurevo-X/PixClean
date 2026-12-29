@@ -5,7 +5,7 @@ Confidentialité — PixClean
 PixClean lit et nettoie les métadonnées des images sur votre ordinateur. Pas de compte, pas de statistiques, pas de télémétrie, pas de rapport de plantage. Mr-Aurevo n'a aucun serveur et ne reçoit rien de l'app. Vos images et leurs métadonnées ne quittent jamais le PC.
 
 1. Réseau
-Une seule requête automatique, et seulement si « Vérifier les nouvelles versions sur GitHub » est activé dans À propos (activé par défaut) : peu après le démarrage, GET https://api.github.com/repos/Mr-Aurevo-X/PixClean/releases/latest. GitHub (Microsoft) reçoit votre adresse IP et les en-têtes habituels du moteur WebView2 (user agent, langue). Aucune image, aucun nom de fichier, aucun identifiant.
+Une seule requête automatique, et seulement si « Vérifier les nouvelles versions sur GitHub » est activé dans À propos (activé par défaut) : peu après le démarrage, GET https://api.github.com/repos/MrAurevo/PixClean/releases/latest. GitHub (Microsoft) reçoit votre adresse IP et les en-têtes habituels du moteur WebView2 (user agent, langue). Aucune image, aucun nom de fichier, aucun identifiant.
 Décochez l'option dans À propos : PixClean ne fait alors plus aucune requête de lui-même.
 Liens cliqués, ouverts dans votre navigateur et soumis à la politique de ces sites : « Ouvrir sur GitHub » (github.com), « Discord » (discord.com). « Dons crypto » n'ouvre rien : l'adresse choisie est copiée dans le presse-papiers.
 
@@ -25,4 +25,4 @@ Les versions 2.0.2 et antérieures copiaient les images déposées dans %LOCALAP
 4) Supprimer les copies _clean et _edited dont vous n'avez plus besoin.
 
 4. Contact
-https://github.com/Mr-Aurevo-X/PixClean/issues (public) ; failles de sécurité : SECURITY.md (privé).
+https://github.com/MrAurevo/PixClean/issues (public) ; failles de sécurité : SECURITY.md (privé).

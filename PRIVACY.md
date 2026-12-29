@@ -10,7 +10,7 @@ Your images and their metadata never leave the PC.
 
 | When | Request | Who receives it | What is sent |
 |---|---|---|---|
-| About one second after start-up, **only if** "Check for new versions on GitHub" is on in **About** (on by default) | `GET https://api.github.com/repos/Mr-Aurevo-X/PixClean/releases/latest` | GitHub (Microsoft) | Your IP address and the usual headers of the Microsoft Edge WebView2 browser engine (user agent, language). No image, no file name, no identifier. |
+| About one second after start-up, **only if** "Check for new versions on GitHub" is on in **About** (on by default) | `GET https://api.github.com/repos/MrAurevo/PixClean/releases/latest` | GitHub (Microsoft) | Your IP address and the usual headers of the Microsoft Edge WebView2 browser engine (user agent, language). No image, no file name, no identifier. |
 
 Turn the check off in **About**: PixClean then makes no network request on its own.
 
@@ -50,5 +50,5 @@ and you can delete it.
 
 ## 4. Contact
 
-<https://github.com/Mr-Aurevo-X/PixClean/issues> (public) or, for security problems,
+<https://github.com/MrAurevo/PixClean/issues> (public) or, for security problems,
 [SECURITY.md](SECURITY.md) (private).

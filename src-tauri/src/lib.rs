@@ -17,10 +17,10 @@ use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
-const RELEASE_REPO: &str = "Mr-Aurevo-X/PixClean";
+const RELEASE_REPO: &str = "MrAurevo/PixClean";
 const APP_SLUG: &str = "pixclean";
 /// Origin of this build, shown in the About box. Forks should change it (TRADEMARK.md).
-const BUILD_ORIGIN: &str = "mr-aurevo-x/pixclean";
+const BUILD_ORIGIN: &str = "mraurevo/pixclean";
 const DEFAULT_ACCENT: &str = "#14b8a6";
 const CRYPTO_JSON: &str = include_str!("../resources/crypto_donations.json");
 

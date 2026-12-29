@@ -4,8 +4,8 @@ version = "2.2.5"
 description = "PixClean, nettoyeur et éditeur de métadonnées d'images (100 % local)"
 authors = ["Mr-Aurevo-X"]
 license = "GPL-3.0-or-later"
-repository = "https://github.com/Mr-Aurevo-X/PixClean"
-homepage = "https://github.com/Mr-Aurevo-X/PixClean"
+repository = "https://github.com/MrAurevo/PixClean"
+homepage = "https://github.com/MrAurevo/PixClean"
 edition = "2021"
 rust-version = "1.92"
 

@@ -1,6 +1,6 @@
 Licenses and third-party components — PixClean
 
-PixClean: GPL-3.0-or-later (file LICENSE). Source code: https://github.com/Mr-Aurevo-X/PixClean
+PixClean: GPL-3.0-or-later (file LICENSE). Source code: https://github.com/MrAurevo/PixClean
 
 Third-party components, each under its own license, all compatible with the GPL:
 - Tauri 2 and the Rust crates it uses (image, kamadak-exif, flate2, arboard, serde, base64, windows-sys…): mostly MIT and Apache-2.0, also BSD, Zlib, MPL-2.0, Unicode-3.0, BSL-1.0, Unlicense, CC0-1.0

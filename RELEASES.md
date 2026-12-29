@@ -2,7 +2,7 @@
 
 PixClean ships through the GitHub Releases of this repository:
 
-**https://github.com/Mr-Aurevo-X/PixClean/releases**
+**https://github.com/MrAurevo/PixClean/releases**
 
 Releases carry:
 

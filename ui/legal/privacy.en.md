@@ -5,7 +5,7 @@ Publisher: Mr-Aurevo · Product: PixClean
 PixClean reads and cleans image metadata on your computer. No account, no analytics, no telemetry, no crash reporting. Mr-Aurevo runs no server and receives nothing from the app. Your images and their metadata never leave the PC.
 
 1. Network
-One automatic request, and only if "Check for new versions on GitHub" is on in About (on by default): shortly after start-up, GET https://api.github.com/repos/Mr-Aurevo-X/PixClean/releases/latest. GitHub (Microsoft) receives your IP address and the usual headers of the WebView2 engine (user agent, language). No image, no file name, no identifier.
+One automatic request, and only if "Check for new versions on GitHub" is on in About (on by default): shortly after start-up, GET https://api.github.com/repos/MrAurevo/PixClean/releases/latest. GitHub (Microsoft) receives your IP address and the usual headers of the WebView2 engine (user agent, language). No image, no file name, no identifier.
 Turn the option off in About: PixClean then makes no network request on its own.
 Links you click open in your browser under those sites' own policies: "Open on GitHub" (github.com), "Discord" (discord.com). "Crypto tips" opens nothing: the address you choose is copied to the clipboard.
 
@@ -25,4 +25,4 @@ Versions 2.0.2 and older copied dropped images to %LOCALAPPDATA%\Mr-Aurevo-X\Pix
 4) Delete the _clean and _edited copies you no longer need.
 
 4. Contact
-https://github.com/Mr-Aurevo-X/PixClean/issues (public); security problems: SECURITY.md (private).
+https://github.com/MrAurevo/PixClean/issues (public); security problems: SECURITY.md (private).
