@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.6
+
+- The toolbar, the detail panel and the Folder button are hidden while there is nothing to use them on.
+- About shows the project's new address: github.com/MrAurevo/PixClean.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.2.5
 
 - The title bar shows the app name and version.
