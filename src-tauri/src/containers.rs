@@ -678,18 +678,140 @@ pub const PNG_EDIT_KEYS: &[&str] = &[
     "description",
     "comment",
     "software",
-    "creation time",
 ];
 
+/// XMP properties that repeat when the picture was taken or digitized.
+const XMP_DATES: &[&str] = &[
+    "exif:DateTimeOriginal",
+    "exif:DateTimeDigitized",
+    "photoshop:DateCreated",
+    "xmp:CreateDate",
+];
+
+/// The XMP packet without `XMP_DATES`, written as elements or as attributes.
+fn without_dates(xmp: &str) -> String {
+    let mut out = xmp.to_string();
+    for name in XMP_DATES {
+        let close = format!("</{name}>");
+        let mut from = 0;
+        while let Some(at) = out[from..].find(name).map(|i| from + i) {
+            from = at + name.len();
+            let before = out[..at].chars().next_back();
+            let element = out[..at].ends_with('<') && out[from..].starts_with([' ', '>', '/']);
+            let end = if element {
+                let Some(gt) = out[from..].find('>').map(|i| from + i) else {
+                    break;
+                };
+                if out[..gt].ends_with('/') {
+                    Some(gt + 1)
+                } else {
+                    out[gt..].find(&close).map(|i| gt + i + close.len())
+                }
+            } else if before.is_some_and(char::is_whitespace) {
+                let value = out[from..]
+                    .trim_start()
+                    .strip_prefix('=')
+                    .map(str::trim_start);
+                value.and_then(|v| {
+                    let quote = v.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+                    let len = v[1..].find(quote)?;
+                    Some(out.len() - v.len() + len + 2)
+                })
+            } else {
+                None
+            };
+            if let Some(end) = end {
+                let start = if element {
+                    at - 1 // its "<"
+                } else {
+                    out[..at].trim_end().len()
+                };
+                out.replace_range(start..end, "");
+                from = start;
+            }
+        }
+    }
+    out
+}
+
+/// Rewrites every XMP block of the file without its dates.
+fn strip_xmp_dates(fmt: Fmt, d: &[u8]) -> Result<Vec<u8>, String> {
+    let clean = |packet: &[u8]| match std::str::from_utf8(packet) {
+        Ok(text) => without_dates(text).into_bytes(),
+        Err(_) => packet.to_vec(),
+    };
+    match fmt {
+        Fmt::Jpeg => {
+            let mut out = Vec::with_capacity(d.len());
+            let mut done = 0;
+            for it in parse_jpeg(d)?.items {
+                let JItem::Seg {
+                    marker: 0xE1,
+                    start,
+                    end,
+                } = it
+                else {
+                    continue;
+                };
+                let Some(packet) = jpeg_payload(d, start, end).strip_prefix(XMP_PREFIX) else {
+                    continue;
+                };
+                let packet = clean(packet);
+                out.extend_from_slice(&d[done..start]);
+                out.extend_from_slice(&[0xFF, 0xE1]);
+                let len = 2 + XMP_PREFIX.len() + packet.len();
+                out.extend_from_slice(&(len as u16).to_be_bytes());
+                out.extend_from_slice(XMP_PREFIX);
+                out.extend_from_slice(&packet);
+                done = end;
+            }
+            out.extend_from_slice(&d[done..]);
+            Ok(out)
+        }
+        Fmt::Png => {
+            let mut out = PNG_SIG.to_vec();
+            for c in parse_png(d)? {
+                let text = matches!(&c.ty, b"tEXt" | b"zTXt" | b"iTXt");
+                match text.then(|| png_text(&c.ty, c.data)).flatten() {
+                    Some((key, value)) if key == "XML:com.adobe.xmp" => {
+                        let mut data = key.into_bytes();
+                        data.extend_from_slice(&[0, 0, 0, 0, 0]);
+                        data.extend(without_dates(&value).into_bytes());
+                        out.extend(png_chunk(b"iTXt", &data));
+                    }
+                    _ => out.extend_from_slice(c.raw),
+                }
+            }
+            Ok(out)
+        }
+        Fmt::Webp => {
+            let chunks: Vec<(Vec<u8>, [u8; 4])> = parse_webp(d)?
+                .iter()
+                .map(|c| {
+                    let data = if &c.id == b"XMP " {
+                        clean(c.data)
+                    } else {
+                        c.data.to_vec()
+                    };
+                    (data, c.id)
+                })
+                .collect();
+            Ok(webp_write(&chunks))
+        }
+    }
+}
+
 /// Replace the EXIF block (None = remove it) and, for PNG, the edited text
-/// chunks. Every other block is kept.
+/// chunks. With `new_date`, the dates that XMP and the PNG "Creation Time" text
+/// hold go too. Every other block is kept.
 pub fn rewrite(
     fmt: Fmt,
     d: &[u8],
     exif: Option<&[u8]>,
     png_texts: &[(String, String)],
+    new_date: bool,
 ) -> Result<Vec<u8>, String> {
-    match fmt {
+    let out = match fmt {
         Fmt::Jpeg => jpeg_rebuild(
             d,
             &|marker, p| !(marker == 0xE1 && p.starts_with(EXIF_PREFIX)),
@@ -706,7 +828,11 @@ pub fn rewrite(
                 &|ty, data| match ty {
                     b"eXIf" => false,
                     b"tEXt" | b"zTXt" | b"iTXt" => match png_text(ty, data) {
-                        Some((k, _)) => !PNG_EDIT_KEYS.contains(&k.to_lowercase().as_str()),
+                        Some((k, _)) => {
+                            let k = k.to_lowercase();
+                            !(PNG_EDIT_KEYS.contains(&k.as_str())
+                                || new_date && k == "creation time")
+                        }
                         None => true,
                     },
                     _ => true,
@@ -715,6 +841,11 @@ pub fn rewrite(
             )
         }
         Fmt::Webp => webp_rebuild(d, true, exif),
+    }?;
+    if new_date {
+        strip_xmp_dates(fmt, &out)
+    } else {
+        Ok(out)
     }
 }
 

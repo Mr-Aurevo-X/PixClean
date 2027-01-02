@@ -740,36 +740,14 @@ pub fn read_metadata(path: &Path) -> Result<Json, String> {
     }
 
     // Editable fields: EXIF first, PNG text as fallback.
-    let text_of = |keys: &[&str]| -> String {
-        for k in keys {
-            if let Some((_, v)) = l
-                .raw
-                .texts
-                .iter()
-                .find(|(tk, v)| tk.eq_ignore_ascii_case(k) && !v.trim().is_empty())
-            {
-                return v.replace('\0', "").trim().to_string();
-            }
-        }
-        String::new()
-    };
+    let text_of = |keys: &[&str]| text_of(&l.raw, keys);
     let or = |a: String, b: String| if a.is_empty() { b } else { a };
-    let mut date_time = ascii_field(exif, Tag::DateTime, In::PRIMARY);
-    for t in [Tag::DateTimeOriginal, Tag::DateTimeDigitized] {
-        if date_time.is_empty() {
-            date_time = ascii_field(exif, t, In::PRIMARY);
-        }
-    }
-    let date_time = or(
-        date_time,
-        text_of(&["Creation Time", "date:create", "DateTime"]),
-    );
     let fields = json!({
         "artist": or(ascii_field(exif, Tag::Artist, In::PRIMARY), text_of(&["Artist", "Author"])),
         "copyright": or(ascii_field(exif, Tag::Copyright, In::PRIMARY), text_of(&["Copyright"])),
         "description": or(ascii_field(exif, Tag::ImageDescription, In::PRIMARY), text_of(&["Description", "Comment"])),
         "software": or(ascii_field(exif, Tag::Software, In::PRIMARY), text_of(&["Software"])),
-        "dateTime": date_time,
+        "dateTime": capture_date(&l),
         "gpsLat": gps_lat,
         "gpsLon": gps_lon,
     });
@@ -784,6 +762,59 @@ pub fn read_metadata(path: &Path) -> Result<Json, String> {
         "fields": fields,
         "hasGps": has_gps,
     }))
+}
+
+/// The first of the PNG texts `keys` that says something.
+fn text_of(raw: &RawMeta, keys: &[&str]) -> String {
+    for k in keys {
+        if let Some((_, v)) = raw
+            .texts
+            .iter()
+            .find(|(tk, v)| tk.eq_ignore_ascii_case(k) && !v.trim().is_empty())
+        {
+            return v.replace('\0', "").trim().to_string();
+        }
+    }
+    String::new()
+}
+
+/// When the picture was taken: EXIF DateTimeOriginal, else the PNG "Creation Time" text.
+fn capture_date(l: &Loaded) -> String {
+    let exif = ascii_field(l.exif.as_ref(), Tag::DateTimeOriginal, In::PRIMARY);
+    if exif.is_empty() {
+        text_of(&l.raw, &["Creation Time"])
+    } else {
+        exif
+    }
+}
+
+/// Writes `new` as the capture date in `fields`, or removes it when empty. The fractions of a
+/// second and the time zone of the old date leave with it. The digitization date follows,
+/// unless it is another, later one (a scanned print).
+fn set_capture_date(fields: &mut Vec<Field>, exif: Option<&exif::Exif>, new: &str) {
+    let original = ascii_field(exif, Tag::DateTimeOriginal, In::PRIMARY);
+    let digitized = ascii_field(exif, Tag::DateTimeDigitized, In::PRIMARY);
+    let scanned_later = !new.is_empty() && digitized != original && digitized.as_str() >= new;
+    let mut old = vec![
+        Tag::DateTimeOriginal,
+        Tag::SubSecTimeOriginal,
+        Tag::OffsetTimeOriginal,
+    ];
+    if !scanned_later {
+        old.extend([
+            Tag::DateTimeDigitized,
+            Tag::SubSecTimeDigitized,
+            Tag::OffsetTimeDigitized,
+        ]);
+    }
+    fields.retain(|f| !old.contains(&f.tag));
+    if new.is_empty() {
+        return;
+    }
+    fields.push(ascii(Tag::DateTimeOriginal, new));
+    if !digitized.is_empty() && !scanned_later {
+        fields.push(ascii(Tag::DateTimeDigitized, new));
+    }
 }
 
 // -------------------------------------------------------------- output ---
@@ -939,7 +970,12 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
     let copyright = s(&edits.copyright);
     let description = s(&edits.description);
     let software = s(&edits.software);
-    let date_time = s(&edits.date_time);
+    // `None` when the capture date is the one the form showed: every date then stays.
+    let new_date = edits
+        .date_time
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| *d != capture_date(&l));
     let clear_gps = edits.clear_gps.unwrap_or(false);
     let (lat_s, lon_s) = (js(&edits.gps_lat), js(&edits.gps_lon));
     let mut gps: Option<(f64, f64)> = None;
@@ -964,7 +1000,6 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
         Tag::Copyright,
         Tag::ImageDescription,
         Tag::Software,
-        Tag::DateTime,
     ];
     // Keep IFD0 + Exif + Interop fields; drop the edited tags, every GPS
     // field (rewritten below or removed) and the thumbnail IFD.
@@ -984,11 +1019,13 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
         (Tag::Copyright, &copyright),
         (Tag::ImageDescription, &description),
         (Tag::Software, &software),
-        (Tag::DateTime, &date_time),
     ] {
         if !v.is_empty() {
             fields.push(ascii(tag, v));
         }
+    }
+    if let Some(new) = new_date {
+        set_capture_date(&mut fields, l.exif.as_ref(), new);
     }
     if let Some((lat, lon)) = gps {
         let g = |tag, value| Field {
@@ -1026,14 +1063,22 @@ pub fn save_with_edits(path: &Path, edits: &Edits) -> Result<Json, String> {
             ("Copyright", &copyright),
             ("Description", &description),
             ("Software", &software),
-            ("Creation Time", &date_time),
         ] {
             if !v.is_empty() {
                 png_texts.push((k.to_string(), v.clone()));
             }
         }
+        if let Some(new) = new_date.filter(|d| !d.is_empty()) {
+            png_texts.push(("Creation Time".to_string(), new.to_string()));
+        }
     }
-    let data = containers::rewrite(l.fmt, &l.data, tiff.as_deref(), &png_texts)?;
+    let data = containers::rewrite(
+        l.fmt,
+        &l.data,
+        tiff.as_deref(),
+        &png_texts,
+        new_date.is_some(),
+    )?;
     let out = unique_suffix(path, "_edited");
     write_new(&out, &data)?;
     let size = data.len() as u64;
