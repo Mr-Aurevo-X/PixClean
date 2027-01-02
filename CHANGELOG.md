@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.7
+
+- The "Capture date" field now shows and changes the date the photo was taken. Earlier versions showed and wrote the
+  photo's modification date instead, so changing or emptying the field left the capture date in the saved copy. Check
+  any copy you made that way.
+- Dates stay as they are unless you change this field. Emptying it removes the capture date, the digitization date and
+  their XMP copies. It keeps the modification date, which can hold the same time; "Clean / remove all metadata" removes
+  everything.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.2.6
 
 - The toolbar, the detail panel and the Folder button are hidden while there is nothing to use them on.
